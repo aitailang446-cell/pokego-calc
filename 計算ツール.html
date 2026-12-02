@@ -1,0 +1,1710 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ポケモンGO CP・PL特定＆強化シミュレーター</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&family=Noto+Sans+JP:wght@400;500;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Inter', 'Noto Sans JP', sans-serif; }
+    input[type="range"].measure-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 10px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #0f172a, #0284c7, #0d9488);
+      outline: none;
+    }
+    input[type="range"].measure-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: #ffffff;
+      cursor: pointer;
+      border: 4px solid #0284c7;
+      box-shadow: 0 2px 8px rgba(2, 132, 199, 0.45);
+    }
+    .custom-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
+    .custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+    .iv-seg-btn { user-select: none; -webkit-tap-highlight-color: transparent; transition: transform 0.1s ease; }
+    .iv-seg-btn:active { transform: scale(0.93); }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-slate-100 text-slate-800 antialiased">
+
+  <!-- ダークネイビー基調ヘッダー -->
+  <header class="bg-gradient-to-r from-slate-900 via-slate-800 to-indigo-950 text-white shadow-lg border-b border-slate-700/60">
+    <div class="max-w-6xl mx-auto px-4 py-4 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-sky-500/20 flex items-center justify-center border border-sky-400/40 shrink-0">
+          <svg class="w-6 h-6 text-sky-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <circle cx="12" cy="12" r="9"/><path d="M3 12h6m6 0h6"/><circle cx="12" cy="12" r="3"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-base sm:text-xl font-extrabold tracking-tight text-white">ポケモンGO CP・PL特定＆強化シミュレーター</h1>
+          <p class="text-[11px] sm:text-xs text-slate-300">No.0001〜No.1025全世代種族値・0.5刻み厳密すな＆アメ・全4リーグPvP順位</p>
+        </div>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <nav class="hidden sm:flex items-center gap-3 text-xs font-semibold text-slate-300 mr-2">
+          <a href="#simulator-main" class="hover:text-sky-300 transition">計算ツール</a>
+          <a href="#guide-section" class="hover:text-sky-300 transition">使い方・育成目安</a>
+          <a href="#faq-section" class="hover:text-sky-300 transition">よくある質問</a>
+          <a href="#policy-section" class="hover:text-sky-300 transition">プライバシーポリシー</a>
+        </nav>
+        <button id="copyShareUrlBtn" type="button" class="text-xs font-bold bg-sky-500 hover:bg-sky-400 text-slate-950 px-3.5 py-2 rounded-xl shadow-sm flex items-center gap-1.5 transition">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.3" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"/></svg>
+          <span>共有URLコピー</span>
+        </button>
+        <button id="resetSampleBtn" type="button" class="text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 px-3 py-2 rounded-xl border border-slate-600 transition">リセット</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- トースト通知 -->
+  <div id="toastBanner" class="hidden fixed bottom-5 right-5 z-50 bg-slate-900 text-white text-xs font-bold px-4 py-3 rounded-xl shadow-2xl border border-slate-700 flex items-center gap-2">
+    <span class="w-2 h-2 rounded-full bg-sky-400"></span><span id="toastText"></span>
+  </div>
+
+  <!-- メインコンテンツ -->
+  <main id="simulator-main" class="flex-1 max-w-6xl w-full mx-auto px-4 py-5 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+    <!-- 左カラム：ポケモン選択・IV・CP -->
+    <section class="lg:col-span-5 space-y-5">
+
+      <!-- 1. ポケモン選択 -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200/90 p-5 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-base font-bold flex items-center gap-2 text-slate-900">
+            <span class="w-6 h-6 rounded-full bg-slate-900 text-white text-xs font-bold flex items-center justify-center">1</span>ポケモンの選択
+          </h2>
+          <div class="inline-flex rounded-xl bg-slate-100 p-1 text-xs font-semibold">
+            <button type="button" id="tabListMode" class="px-2.5 py-1 rounded-lg bg-white text-slate-900 shadow-sm">図鑑検索</button>
+            <button type="button" id="tabCustomMode" class="px-2.5 py-1 rounded-lg text-slate-600">種族値直接</button>
+          </div>
+        </div>
+
+        <div id="listModeContainer" class="space-y-3">
+          <div class="relative">
+            <label for="pokemonSearch" class="block text-xs font-semibold text-slate-500 mb-1">ポケモン名・英語名・図鑑No・フォルム検索（ひらがな対応）</label>
+            <div class="relative">
+              <input type="text" id="pokemonSearch" autocomplete="off" placeholder="例：ミュウツー、Mewtwo、メガダークライ、980..." class="w-full pl-9 pr-8 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-sky-500" />
+              <svg class="w-4 h-4 text-slate-400 absolute left-3 top-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+              <button type="button" id="clearSearchBtn" class="hidden absolute right-2.5 top-2.5 text-slate-400 hover:text-slate-600 p-0.5">✕</button>
+            </div>
+            <div id="pokemonDropdown" class="hidden absolute z-30 w-full mt-1.5 bg-white border border-slate-200 rounded-xl shadow-xl max-h-64 overflow-y-auto custom-scrollbar divide-y divide-slate-100"></div>
+          </div>
+
+          <!-- お気に入りチップ（計算履歴機能なし） -->
+          <div id="quickChipContainer" class="flex flex-wrap items-center gap-1.5 text-[11px]"></div>
+
+          <!-- 選択中ポケモン情報 -->
+          <div class="bg-slate-50 border border-slate-200/90 rounded-xl p-3 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div class="flex items-center gap-1.5">
+                <span id="selectedPokemonDex" class="text-[11px] font-mono font-bold text-slate-500">No.0150</span>
+                <span id="selectedPokemonCategory" class="text-[10px] px-2 py-0.5 rounded-full bg-sky-100 text-sky-900 font-bold">伝説</span>
+                <button type="button" id="toggleFavBtn" class="text-base leading-none px-1.5 py-0.5 rounded hover:bg-amber-100 text-amber-500 font-bold" title="お気に入り登録/解除">☆</button>
+              </div>
+              <span id="selectedPokemonName" class="text-sm font-extrabold text-slate-900 mt-0.5 block">ミュウツー</span>
+            </div>
+            <div id="baseStatsBoxes" class="flex items-center gap-1.5 text-xs"></div>
+          </div>
+        </div>
+
+        <div id="customModeContainer" class="hidden space-y-2.5">
+          <p class="text-xs text-slate-500">任意の攻撃・防御・HP基礎種族値を直接入力して計算できます。</p>
+          <div class="grid grid-cols-3 gap-2.5">
+            <div><label class="block text-xs font-semibold text-slate-600 mb-1">攻撃種族値</label><input type="number" id="customAtk" min="1" max="600" value="200" class="w-full px-2 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm font-bold text-center"/></div>
+            <div><label class="block text-xs font-semibold text-slate-600 mb-1">防御種族値</label><input type="number" id="customDef" min="1" max="600" value="200" class="w-full px-2 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm font-bold text-center"/></div>
+            <div><label class="block text-xs font-semibold text-slate-600 mb-1">HP種族値</label><input type="number" id="customSta" min="1" max="600" value="200" class="w-full px-2 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm font-bold text-center"/></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. 個体値（IV）入力 -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200/90 p-5">
+        <div class="flex items-center justify-between gap-2 mb-3">
+          <h2 class="text-base font-bold flex items-center gap-2 text-slate-900">
+            <span class="w-6 h-6 rounded-full bg-slate-900 text-white text-xs font-bold flex items-center justify-center">2</span>個体値（IV）の入力
+          </h2>
+          <div class="text-xs font-extrabold px-2.5 py-1 rounded-lg bg-amber-50 text-amber-900 border border-amber-200">
+            <span id="ivPercentBadge">100.0%</span> (<span id="ivSumBadge">45</span>/45)
+          </div>
+        </div>
+        <!-- ワンクリックプリセット -->
+        <div class="flex flex-wrap gap-1.5 mb-4">
+          <button type="button" data-iv="15,15,15" class="iv-preset-btn text-[11px] font-bold px-2 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200">100% 15/15/15</button>
+          <button type="button" data-iv="10,10,10" class="iv-preset-btn text-[11px] font-semibold px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200">レイド最低 10/10/10</button>
+          <button type="button" data-iv="12,12,12" class="iv-preset-btn text-[11px] font-semibold px-2 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200">キラ最低 12/12/12</button>
+          <button type="button" data-iv="0,15,15" class="iv-preset-btn text-[11px] font-semibold px-2 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200">PvP理想 0/15/15</button>
+          <button type="button" data-iv="0,15,14" class="iv-preset-btn text-[11px] font-semibold px-2 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200">攻撃0 0/15/14</button>
+        </div>
+        <div id="ivGaugeContainer" class="space-y-3.5"></div>
+      </div>
+
+      <!-- 3. CP入力＆逆引き -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200/90 p-5 space-y-3.5">
+        <div class="flex items-center justify-between">
+          <h2 class="text-base font-bold flex items-center gap-2 text-slate-900">
+            <span class="w-6 h-6 rounded-full bg-slate-900 text-white text-xs font-bold flex items-center justify-center">3</span>現在のCPと絞り込み
+          </h2>
+          <button type="button" id="openReverseIvBtn" class="text-[11px] font-bold px-2.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white shadow-xs transition">CPからIVを逆引き</button>
+        </div>
+
+        <div>
+          <label for="cpInput" class="block text-xs font-semibold text-slate-500 mb-1">現在のポケモンのCP（10以上の整数）</label>
+          <div class="flex items-center gap-1.5">
+            <button type="button" data-cp-delta="-10" class="cp-step-btn px-2.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-extrabold text-slate-700 border border-slate-200">-10</button>
+            <button type="button" data-cp-delta="-1" class="cp-step-btn px-3 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-extrabold text-slate-700 border border-slate-200">-1</button>
+            <div class="relative flex-1 flex items-center">
+              <span class="absolute left-3 text-xs font-extrabold text-sky-600">CP</span>
+              <input type="number" id="cpInput" min="10" max="9999" value="2387" class="w-full pl-9 pr-2 py-2 bg-slate-50 border-2 border-sky-500/80 rounded-xl text-xl font-extrabold text-slate-900 text-center focus:outline-none focus:ring-2 focus:ring-sky-500"/>
+            </div>
+            <button type="button" data-cp-delta="1" class="cp-step-btn px-3 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-extrabold text-slate-700 border border-slate-200">+1</button>
+            <button type="button" data-cp-delta="10" class="cp-step-btn px-2.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-extrabold text-slate-700 border border-slate-200">+10</button>
+          </div>
+        </div>
+
+        <div class="pt-2 border-t border-slate-100 space-y-2.5">
+          <label class="flex items-center gap-2 cursor-pointer select-none">
+            <input type="checkbox" id="integerOnlyCheck" class="w-4 h-4 rounded text-sky-600 border-slate-300"/>
+            <span class="text-xs font-medium text-slate-700">整数レベルのみ表示（捕獲直後など .5刻みを除外）</span>
+          </label>
+          <div class="flex flex-col sm:flex-row sm:items-center gap-1.5">
+            <label for="stardustFilter" class="text-xs font-medium text-slate-600 shrink-0">強化のほしのすな:</label>
+            <select id="stardustFilter" class="flex-1 text-xs font-semibold bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 text-slate-700"></select>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 右カラム：PL特定結果・強化メジャー・PvPランク -->
+    <section class="lg:col-span-7 space-y-5">
+
+      <!-- 1. PL特定結果＆実数値 -->
+      <div id="resultContainer" class="bg-white rounded-2xl shadow-sm border border-slate-200/90 overflow-hidden"></div>
+
+      <!-- 2. 強化メジャー（CP変化＆累計すな・アメ計算） -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200/90 overflow-hidden">
+        <div class="bg-slate-900 px-5 py-3.5 text-white flex flex-wrap items-center justify-between gap-2">
+          <h2 class="font-bold text-sm sm:text-base flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-sky-400"></span>強化メジャー（CP変化＆累計すな・アメ計算）
+          </h2>
+          <div id="costTypeSelector" class="inline-flex rounded-lg bg-slate-800 p-0.5 text-[11px] font-bold border border-slate-700">
+            <button type="button" data-cost-type="normal" class="cost-type-btn px-2.5 py-1 rounded-md">通常</button>
+            <button type="button" data-cost-type="shadow" class="cost-type-btn px-2.5 py-1 rounded-md">シャドウ</button>
+            <button type="button" data-cost-type="purified" class="cost-type-btn px-2.5 py-1 rounded-md">ライト(リトレーン)</button>
+            <button type="button" data-cost-type="lucky" class="cost-type-btn px-2.5 py-1 rounded-md">キラ</button>
+          </div>
+        </div>
+
+        <div class="p-5 space-y-4">
+          <!-- 目標ショートカット -->
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="text-xs font-bold text-slate-500 mr-1">目標:</span>
+            <button type="button" data-preset="little" class="preset-pl-btn text-xs font-bold px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200">リトル(CP500)</button>
+            <button type="button" data-preset="great" class="preset-pl-btn text-xs font-bold px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200">スーパー(CP1500)</button>
+            <button type="button" data-preset="ultra" class="preset-pl-btn text-xs font-bold px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200">ハイパー(CP2500)</button>
+            <button type="button" data-preset="30" class="preset-pl-btn text-xs font-bold px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300">PL 30.0</button>
+            <button type="button" data-preset="35" class="preset-pl-btn text-xs font-bold px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300">PL 35.0</button>
+            <button type="button" data-preset="40" class="preset-pl-btn text-xs font-bold px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300">PL 40.0</button>
+            <button type="button" data-preset="50" class="preset-pl-btn text-xs font-bold px-2.5 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-900 border border-sky-300">PL 50.0</button>
+            <button type="button" data-preset="51" class="preset-pl-btn text-xs font-bold px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-200">PL 51.0(相棒)</button>
+          </div>
+
+          <!-- スライダー＆比較カード -->
+          <div class="bg-slate-50 border border-slate-200/90 rounded-2xl p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="text-xs font-bold text-slate-500">起点: <span id="measureStartLabel" class="text-slate-900 font-extrabold">PL 20.0 (CP 2,387)</span></div>
+              <div class="flex items-center gap-1.5">
+                <button type="button" id="measureMinusBtn" class="w-9 h-9 rounded-lg bg-white hover:bg-slate-100 border border-slate-300 font-extrabold text-slate-700 shadow-xs">-0.5</button>
+                <span id="measureTargetPlBadge" class="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs sm:text-sm font-extrabold min-w-[96px] text-center">PL 40.0</span>
+                <button type="button" id="measurePlusBtn" class="w-9 h-9 rounded-lg bg-white hover:bg-slate-100 border border-slate-300 font-extrabold text-slate-700 shadow-xs">+0.5</button>
+              </div>
+            </div>
+
+            <div>
+              <input type="range" id="measureSlider" min="1.0" max="51.0" step="0.5" value="40.0" class="measure-slider w-full"/>
+              <div class="flex justify-between text-[10px] font-mono font-bold text-slate-400 mt-1">
+                <span>PL 1</span><span>10</span><span>20</span><span>30</span><span>40</span><span>50</span><span>51</span>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center pt-2 border-t border-slate-200/80">
+              <div class="sm:col-span-7 flex items-center justify-between gap-2 bg-white px-3.5 py-2.5 rounded-xl border border-slate-200">
+                <div><span class="text-[10px] font-bold text-slate-400 block">現在 CP</span><span id="measureFromCp" class="text-base sm:text-lg font-extrabold text-slate-600">2,387</span></div>
+                <span class="text-sky-600 font-black">→</span>
+                <div>
+                  <span class="text-[10px] font-bold text-sky-600 block">目標 CP</span>
+                  <div class="flex items-baseline gap-1.5">
+                    <span id="measureToCp" class="text-xl sm:text-2xl font-black text-slate-900">4,178</span>
+                    <span id="measureDiffCp" class="text-xs font-extrabold text-emerald-600">(+1,791)</span>
+                  </div>
+                </div>
+                <button type="button" id="applyTargetCpBtn" class="text-[10px] font-bold px-2.5 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white shrink-0 transition" title="目標CPを現在のCPとして反映し連続計算">現在値に反映</button>
+              </div>
+              <div class="sm:col-span-5 bg-white px-3.5 py-2.5 rounded-xl border border-slate-200 flex items-center justify-between">
+                <div><span class="text-[10px] font-bold text-slate-400 block">強化回数</span><span id="measurePowerUpCount" class="text-base sm:text-lg font-extrabold text-slate-900">40 回</span></div>
+                <div class="text-right text-[11px] text-slate-500 font-semibold">
+                  <div>攻 <span id="diffAtk" class="text-slate-900 font-bold">+76.4</span></div>
+                  <div>防 <span id="diffDef" class="text-slate-900 font-bold">+47.7</span> / HP <span id="diffHp" class="text-rose-600 font-bold">+44</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 累計リソースカード -->
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-extrabold text-slate-700 flex items-center gap-1.5">
+                必要な累計リソース
+                <span id="eternatusBadge" class="hidden text-[10px] px-2 py-0.5 rounded-full bg-purple-100 text-purple-800 font-extrabold border border-purple-300">ムゲンダイナ専用テーブル</span>
+              </span>
+              <span id="costDirectionNote" class="text-[11px] font-semibold text-slate-400"></span>
+            </div>
+            <div class="grid grid-cols-3 gap-2.5">
+              <div class="p-3 rounded-xl bg-amber-50/90 border border-amber-200">
+                <div class="text-[11px] font-bold text-amber-800 mb-0.5">● ほしのすな</div>
+                <div id="totalStardustVal" class="text-lg sm:text-xl font-black text-slate-900">225,000</div>
+              </div>
+              <div class="p-3 rounded-xl bg-teal-50/90 border border-teal-200">
+                <div class="text-[11px] font-bold text-teal-800 mb-0.5">● アメ</div>
+                <div id="totalCandyVal" class="text-lg sm:text-xl font-black text-slate-900">248 個</div>
+              </div>
+              <div class="p-3 rounded-xl bg-indigo-50/90 border border-indigo-200">
+                <div class="text-[11px] font-bold text-indigo-800 mb-0.5">● アメXL</div>
+                <div id="totalCandyXlVal" class="text-lg sm:text-xl font-black text-slate-900">0 個</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- アコーディオン1：手持ちリソース限界シミュレーター -->
+          <div class="border-t border-slate-100 pt-3">
+            <button type="button" id="toggleBudgetBtn" class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-amber-50/80 hover:bg-amber-100/80 border border-amber-200 text-xs font-extrabold text-amber-900 transition">
+              <span>手持ちの「すな・アメ・XL」から強化できる限界PLを計算</span>
+              <span id="budgetToggleIcon">▼</span>
+            </button>
+            <div id="budgetPanel" class="hidden mt-2.5 p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
+              <div class="grid grid-cols-3 gap-2 text-xs">
+                <div><label class="block text-[10px] font-bold text-slate-500 mb-0.5">手持ちすな</label><input type="number" id="ownedDust" value="100000" min="0" step="1000" class="w-full px-2 py-1.5 bg-white border border-slate-300 rounded-lg font-bold"/></div>
+                <div><label class="block text-[10px] font-bold text-slate-500 mb-0.5">手持ちアメ</label><input type="number" id="ownedCandy" value="150" min="0" class="w-full px-2 py-1.5 bg-white border border-slate-300 rounded-lg font-bold"/></div>
+                <div><label class="block text-[10px] font-bold text-slate-500 mb-0.5">手持ちアメXL</label><input type="number" id="ownedXl" value="0" min="0" class="w-full px-2 py-1.5 bg-white border border-slate-300 rounded-lg font-bold"/></div>
+              </div>
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-white px-3 py-2.5 rounded-lg border border-slate-200 text-xs">
+                <div>
+                  <span id="budgetResultText" class="font-extrabold text-slate-900 block">到達可能: PL 34.0 (CP 3,795)</span>
+                  <span id="budgetShortageText" class="text-[11px] font-semibold text-slate-500"></span>
+                </div>
+                <button type="button" id="applyBudgetPlBtn" class="px-3 py-1.5 rounded-lg bg-slate-900 text-white font-bold text-[11px] hover:bg-slate-800 shrink-0">目標PLにセット</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- アコーディオン2：全CP推移＆累計コスト早見表 -->
+          <div class="border-t border-slate-100 pt-3">
+            <button type="button" id="toggleTableBtn" class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200/80 text-xs font-extrabold text-slate-800 transition">
+              <span>PL 1.0〜51.0 全CP推移＆1回・累計すな・アメ早見表（行タップで目標設定）</span>
+              <span id="toggleTableIcon">▼</span>
+            </button>
+            <div id="cpProgressionTableWrap" class="hidden mt-3 border border-slate-200 rounded-xl overflow-hidden">
+              <div id="cpProgressionScrollBox" class="max-h-72 overflow-y-auto custom-scrollbar">
+                <table class="w-full text-left border-collapse text-xs">
+                  <thead class="bg-slate-100 text-slate-600 sticky top-0 z-10 border-b border-slate-200">
+                    <tr>
+                      <th class="py-2 px-2.5">PL</th>
+                      <th class="py-2 px-2.5">CP</th>
+                      <th class="py-2 px-2">HP</th>
+                      <th class="py-2 px-2.5 text-right">累計すな</th>
+                      <th class="py-2 px-2.5 text-right">累計アメ</th>
+                      <th class="py-2 px-2.5 text-right">累計XL</th>
+                    </tr>
+                  </thead>
+                  <tbody id="cpProgressionTbody" class="divide-y divide-slate-100 bg-white"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. PvP個体値ランク（全4リーグ SCP順位） -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200/90 p-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <h3 class="text-sm font-bold text-slate-900">PvP個体値ランク（全4,096通り中 SCP順位・全4リーグ）</h3>
+          <div class="inline-flex rounded-lg bg-slate-100 p-0.5 text-[11px] font-bold">
+            <button type="button" data-pvp-cap="50" class="pvp-cap-btn px-2.5 py-1 rounded-md bg-white text-slate-900 shadow-xs">PL 50上限</button>
+            <button type="button" data-pvp-cap="51" class="pvp-cap-btn px-2.5 py-1 rounded-md text-slate-600">PL 51（相棒）上限</button>
+          </div>
+        </div>
+        <div id="pvpLeaguesGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 解説記事＆ガイドセクション -->
+  <article id="guide-section" class="max-w-6xl w-full mx-auto px-4 py-6 space-y-6">
+    <div class="bg-white rounded-2xl shadow-sm border border-slate-200/90 p-6 sm:p-8 space-y-6">
+      <div class="border-b border-slate-200 pb-4">
+        <span class="inline-block text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-sky-100 text-sky-900 mb-2">ツール解説＆育成ガイド</span>
+        <h2 class="text-lg sm:text-2xl font-black text-slate-900">ポケモンGO CP・PL特定＆強化シミュレーターの使い方と計算ロジック解説</h2>
+        <p class="text-xs sm:text-sm text-slate-600 mt-2 leading-relaxed">
+          当サイトは、全国図鑑 <strong>No.0001（フシギダネ）〜 No.1025（モモワロウ）</strong> およびメガシンカ・ゲンシカイキ・リージョンフォームを含む全ポケモンの基礎種族値データをもとに、現在の<strong>ポケモンレベル（PL 1.0〜51.0）の特定</strong>、目標レベルまでの<strong>ほしのすな・アメ・アメXLの累計コスト計算</strong>、さらに<strong>GOバトルリーグ（リトル・スーパー・ハイパー・マスター）のPvP個体値ランク（SCP順位）</strong>を一括でシミュレーションできる無料Webツールです。
+        </p>
+      </div>
+
+      <section class="space-y-3">
+        <h3 class="text-base sm:text-lg font-extrabold text-slate-900 flex items-center gap-2">
+          <span class="w-1.5 h-5 rounded-full bg-sky-500"></span>1. 基本的な3つの使い方
+        </h3>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs sm:text-sm">
+          <div class="p-4 rounded-xl bg-slate-50 border border-slate-200/80 space-y-1.5">
+            <h4 class="font-extrabold text-slate-900">① 現在のポケモンレベル（PL）を特定</h4>
+            <p class="text-slate-600 leading-relaxed">
+              ゲーム内の「ポケモンを調べてもらう」で確認した個体値（攻撃・防御・HPの0〜15）と現在のCPを入力するだけで、隠しパラメータである現在のPL（1.0〜51.0の0.5刻み）と実数値を瞬時に割り出します。候補が複数ある場合は「整数レベルのみ」や「強化に必要なほしのすな」で絞り込み可能です。
+            </p>
+          </div>
+          <div class="p-4 rounded-xl bg-slate-50 border border-slate-200/80 space-y-1.5">
+            <h4 class="font-extrabold text-slate-900">② 強化コストと到達限界PLの計画</h4>
+            <p class="text-slate-600 leading-relaxed">
+              到達PL 1.5〜50.0（全98ステップ・0.5刻み）の1回ごとの消費量データを完全収録。スライダーや目標ボタンを動かすことで、強化後のCP変化と必要な累計ほしのすな・アメ・アメXLを1の位まで正確に算出します。「通常」「シャドウ」「ライト（リトレーン）」「キラ」の切り替えにも対応しています。
+            </p>
+          </div>
+          <div class="p-4 rounded-xl bg-slate-50 border border-slate-200/80 space-y-1.5">
+            <h4 class="font-extrabold text-slate-900">③ CPからの個体値逆引き＆全4リーグPvP順位</h4>
+            <p class="text-slate-600 leading-relaxed">
+              レイドバトルやタスク報酬の捕獲画面で、ボールを投げる前にCPだけから個体値候補を逆引きできます。また、全4,096通りの個体値組み合わせの中で、その個体がリトル・スーパー・ハイパー・マスターの各リーグで何位（SCP%）に位置するかを自動判定します。
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section class="space-y-3">
+        <h3 class="text-base sm:text-lg font-extrabold text-slate-900 flex items-center gap-2">
+          <span class="w-1.5 h-5 rounded-full bg-teal-500"></span>2. 育成レベル（PL30 / PL35 / PL40 / PL50）の目安比較ガイド
+        </h3>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+          <div class="p-3.5 rounded-xl bg-teal-50/70 border border-teal-200 space-y-1">
+            <span class="inline-block font-black text-teal-900 bg-teal-200/70 px-2 py-0.5 rounded">PL 30.0（コスパ重視）</span>
+            <p class="text-slate-600 leading-relaxed pt-1">ジム・レイドバトルで即戦力となる最低限の目安ライン。PL31以降は1回あたりの強化コストが急増しCP上昇幅が半減するため、まずはPL30まで複数体揃えるのが最も効率的です。</p>
+          </div>
+          <div class="p-3.5 rounded-xl bg-sky-50/70 border border-sky-200 space-y-1">
+            <span class="inline-block font-black text-sky-900 bg-sky-200/70 px-2 py-0.5 rounded">PL 35.0（標準アタッカー）</span>
+            <p class="text-slate-600 leading-relaxed pt-1">レイドバトルやGOロケット団戦での標準的な主力レベル。天候ブースト時の野生捕獲上限でもあり、ほしのすな・アメの消費と火力のバランスに優れています。</p>
+          </div>
+          <div class="p-3.5 rounded-xl bg-indigo-50/70 border border-indigo-200 space-y-1">
+            <span class="inline-block font-black text-indigo-900 bg-indigo-200/70 px-2 py-0.5 rounded">PL 40.0（通常アメ上限）</span>
+            <p class="text-slate-600 leading-relaxed pt-1">アメXLを使わずに到達できる最大レベル。少人数レイド討伐やマスターリーグ（プレミア等）で本格的に活躍させるための基準となります。</p>
+          </div>
+          <div class="p-3.5 rounded-xl bg-amber-50/70 border border-amber-200 space-y-1">
+            <span class="inline-block font-black text-amber-900 bg-amber-200/70 px-2 py-0.5 rounded">PL 50.0（完全MAX強化）</span>
+            <p class="text-slate-600 leading-relaxed pt-1">アメXL（通常296個／シャドウ360個／ライト272個）をすべて投入した究極の育成ライン。マスターリーグやソロレイド攻略の要となります。</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="space-y-3">
+        <h3 class="text-base sm:text-lg font-extrabold text-slate-900 flex items-center gap-2">
+          <span class="w-1.5 h-5 rounded-full bg-indigo-500"></span>3. ポケモンGOのCP計算式と実数値の仕組み
+        </h3>
+        <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+          ポケモンGOのCP（Combat Power）は、ポケモンごとに設定された<strong>基礎種族値（Base Stats）</strong>、個体ごとに異なる<strong>個体値（IV：0〜15）</strong>、そしてポケモンレベル（PL）に連動する係数<strong>CPM（CP Multiplier）</strong>を用いて、以下の計算式で決定されます（計算結果が10未満の場合は一律CP10となります）。
+        </p>
+        <div class="p-4 rounded-xl bg-slate-900 text-sky-300 font-mono text-xs sm:text-sm overflow-x-auto">
+          CP = max(10, floor( (基礎攻撃 + 攻撃IV) × √(基礎防御 + 防御IV) × √(基礎HP + HP IV) × CPM² ÷ 10 ))
+        </div>
+        <ul class="list-disc list-inside text-xs sm:text-sm text-slate-600 space-y-1 pl-1">
+          <li><strong>攻撃実数値</strong> ＝ (基礎攻撃 ＋ 攻撃IV) × CPM</li>
+          <li><strong>防御実数値</strong> ＝ (基礎防御 ＋ 防御IV) × CPM</li>
+          <li><strong>HP実数値</strong> ＝ max(10, floor((基礎HP ＋ HP IV) × CPM))</li>
+        </ul>
+      </section>
+
+      <section class="space-y-3">
+        <h3 class="text-base sm:text-lg font-extrabold text-slate-900 flex items-center gap-2">
+          <span class="w-1.5 h-5 rounded-full bg-emerald-500"></span>4. PvP（GOバトルリーグ）で「攻撃低め・防御HP高め」が強い理由
+        </h3>
+        <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+          上記のCP計算式を見ると、<strong>攻撃ステータスはそのまま掛け算されるのに対し、防御とHPは平方根（√）で計算</strong>されます。そのため、同じCP1500（スーパーリーグ）やCP2500（ハイパーリーグ）の上限ギリギリまで育成する場合、攻撃IVが低い個体ほどポケモンレベル（PL）を1〜3段階多く強化でき、結果として<strong>「攻撃・防御・HPの3つの実数値の積（ステータス積 / SCP）」</strong>が高くなります。当ツールでは、4,096通りすべての個体値パターンにおける最大ステータス積（SCP）を比較し、正確な順位とパーセンテージを表示しています。
+        </p>
+      </section>
+
+      <section id="faq-section" class="space-y-3 pt-2 border-t border-slate-200">
+        <h3 class="text-base sm:text-lg font-extrabold text-slate-900 flex items-center gap-2">
+          <span class="w-1.5 h-5 rounded-full bg-amber-500"></span>5. よくある質問（FAQ）
+        </h3>
+        <div class="divide-y divide-slate-200 border border-slate-200 rounded-xl overflow-hidden text-xs sm:text-sm">
+          <details class="p-4 bg-white group" open>
+            <summary class="font-extrabold text-slate-900 cursor-pointer list-none flex items-center justify-between">
+              <span>Q. シャドウ・ライト（リトレーン）・キラポケモンの強化コストはどのように変わりますか？</span>
+              <span class="text-slate-400 group-open:rotate-180 transition-transform">▼</span>
+            </summary>
+            <p class="mt-2 text-slate-600 leading-relaxed">
+              通常の強化コストを基準として、<strong>キラポケモン</strong>は「ほしのすな」が0.5倍（半減）、<strong>ライト（リトレーン）ポケモン</strong>は「ほしのすな・アメ・アメXL」が約0.9倍（10%割引）、<strong>シャドウポケモン</strong>は「ほしのすな・アメ・アメXL」が1.2倍となります。当ツールは到達PL 1.5〜50.0（全98ステップ）の1回ごとの消費量配列をそのまま保持しているため、実機ゲーム画面の数値と完全に一致します。
+            </p>
+          </details>
+          <details class="p-4 bg-white group">
+            <summary class="font-extrabold text-slate-900 cursor-pointer list-none flex items-center justify-between">
+              <span>Q. 最高の相棒（PL 51.0）にするのにアメXLは必要ですか？</span>
+              <span class="text-slate-400 group-open:rotate-180 transition-transform">▼</span>
+            </summary>
+            <p class="mt-2 text-slate-600 leading-relaxed">
+              いいえ、PL 50.0 から PL 51.0 への上昇は「相棒レベルMAX（最高の相棒）」にして相棒設定している間だけ自動的に適用されるブースト（+1.0PL分）であるため、ほしのすなやアメXLは消費しません。
+            </p>
+          </details>
+          <details class="p-4 bg-white group">
+            <summary class="font-extrabold text-slate-900 cursor-pointer list-none flex items-center justify-between">
+              <span>Q. 入力したポケモンのデータは外部サーバーに送信されますか？</span>
+              <span class="text-slate-400 group-open:rotate-180 transition-transform">▼</span>
+            </summary>
+            <p class="mt-2 text-slate-600 leading-relaxed">
+              いいえ、すべての計算処理はお使いのブラウザ（端末内）のJavaScriptのみで完結しており、お気に入り登録もブラウザのローカルストレージ（localStorage）にのみ保存されます。外部サーバーへ個人データや入力内容が送信されることはありません。
+            </p>
+          </details>
+        </div>
+      </section>
+    </div>
+  </article>
+
+  <!-- CPからIV逆引きモーダル -->
+  <div id="reverseIvModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="bg-slate-900 px-4 py-3 text-white flex items-center justify-between">
+        <h3 class="font-bold text-sm">現在のCPから個体値（IV）組み合わせを逆引き</h3>
+        <button type="button" id="closeReverseIvBtn" class="text-slate-300 hover:text-white font-bold px-1">✕</button>
+      </div>
+      <div class="p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+          <span id="reverseIvSummary" class="font-bold text-slate-800"></span>
+          <div class="flex items-center gap-3">
+            <label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" id="revRaidOnlyCheck" class="rounded text-sky-600"/><span>レイド/卵(IV10以上)</span></label>
+            <label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" id="revIntPlCheck" checked class="rounded text-sky-600"/><span>整数PLのみ</span></label>
+          </div>
+        </div>
+        <div id="reverseIvList" class="max-h-72 overflow-y-auto custom-scrollbar divide-y divide-slate-100 border border-slate-200 rounded-xl"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- フッター -->
+  <footer id="policy-section" class="bg-slate-900 text-slate-300 border-t border-slate-800 mt-6">
+    <div class="max-w-6xl w-full mx-auto px-4 py-8 space-y-6 text-xs">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div class="space-y-2">
+          <h3 class="font-extrabold text-white text-sm">プライバシーポリシー（広告配信・アクセス解析について）</h3>
+          <p class="text-slate-400 leading-relaxed">
+            当サイトでは、第三者配信の広告サービス（Google AdSense）を利用する場合があります。広告配信事業者は、ユーザーの興味に応じた適切な広告を表示するためにCookie（クッキー）を使用することがあります。Cookieを無効にする方法やGoogleアドセンスに関する詳細は、<a href="https://policies.google.com/technologies/ads?hl=ja" target="_blank" rel="noopener noreferrer" class="text-sky-400 underline hover:text-sky-300">Googleの広告およびコンテンツネットワークに関するプライバシーポリシー</a>をご確認ください。また、当サイトでは利用状況の把握および利便性向上のためにアクセス解析ツールを使用する場合がありますが、個人を特定する情報は収集いたしません。
+          </p>
+        </div>
+        <div class="space-y-2">
+          <h3 class="font-extrabold text-white text-sm">免責事項・運営者情報・お問い合わせ</h3>
+          <p class="text-slate-400 leading-relaxed">
+            当サイトは個人によって運営されている非公式のファンツールであり、株式会社ポケモン、任天堂株式会社、株式会社クリーチャーズ、株式会社ゲームフリーク、Niantic, Inc. とは一切関係ありません。掲載データや計算結果の正確性には万全を期しておりますが、ゲームのアップデート等により数値が変更される場合があります。当サイトの利用によって生じた損害等について一切の責任を負いかねます。不具合報告やご要望はツール内の共有機能または運営連絡窓口までお寄せください。
+          </p>
+        </div>
+      </div>
+      <div class="pt-4 border-t border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-2 text-slate-500">
+        <span>© 2026 ポケモンGO CP・PL特定＆強化シミュレーター</span>
+        <span>No.0001〜No.1025全世代基礎種族値・CPM PL 1.0〜51.0・全4リーグPvP 4,096通りSCP計算対応</span>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    // =========================================================================
+    // 1. CPMテーブル (PL 1.0 〜 51.0, 0.5刻み = 全101要素)
+    // =========================================================================
+    const CPM_ARR = [
+      0.094, 0.1351374318, 0.16639787, 0.192650919, 0.21573247, 0.2365726613, 0.25572005, 0.2735303812, 0.29024988, 0.3060573775,
+      0.3210876, 0.3354450362, 0.34921268, 0.3624577511, 0.3752356, 0.387592416, 0.39956728, 0.4111935514, 0.4225, 0.4329264091,
+      0.44310755, 0.4530599591, 0.4627984, 0.472336093, 0.48168495, 0.4908558003, 0.49985844, 0.508701765, 0.51739395, 0.5259425113,
+      0.5343543, 0.5426357375, 0.5507927, 0.5588305862, 0.5667545, 0.5745691333, 0.5822789, 0.5898879072, 0.5974, 0.6048236651,
+      0.6121573, 0.6194041216, 0.6265671, 0.6336491432, 0.64065295, 0.6475809666, 0.65443563, 0.6612192524, 0.667934, 0.6745818959,
+      0.6811649, 0.6876849038, 0.69414365, 0.70054287, 0.7068842, 0.7131691091, 0.7193991, 0.7255756136, 0.7317, 0.7347410093,
+      0.7377695, 0.7407855938, 0.74378943, 0.7467812109, 0.74976104, 0.7527290867, 0.7556855, 0.7586303683, 0.76156384, 0.7644860647,
+      0.76739717, 0.7702972656, 0.7731865, 0.7760649616, 0.77893275, 0.7817900548, 0.784637, 0.7874736075, 0.7903, 0.792803968,
+      0.79530001, 0.797800015, 0.8003, 0.802799995, 0.8053, 0.8078, 0.81029999, 0.812799985, 0.81529999, 0.81779999,
+      0.82029999, 0.82279999, 0.82529999, 0.82779999, 0.83029999, 0.83279999, 0.83529999, 0.83779999, 0.84029999, 0.84279999, 0.84529999
+    ];
+    const getCpm = pl => CPM_ARR[Math.round((pl - 1) * 2)] || 0.094;
+    const ALL_LEVELS = CPM_ARR.map((_, i) => Number((1 + i * 0.5).toFixed(1)));
+
+    // =========================================================================
+    // 2. 到達PL 1.5〜50.0 全98ステップ・0.5刻み明示コスト配列
+    //    インデックス i = 0..97 (toPl = 1.5 + i * 0.5, fromPl = 1.0 + i * 0.5)
+    // =========================================================================
+    const UPGRADE_STEP_TABLE = (() => {
+      // 通常ほしのすな (98要素: toPl 1.5 〜 50.0)
+      const normalDust = [
+        // 1.5〜3.0 (4回), 3.5〜5.0 (4回), 5.5〜7.0 (4回), 7.5〜9.0 (4回), 9.5〜11.0 (4回)
+        200,200,200,200, 400,400,400,400, 600,600,600,600, 800,800,800,800, 1000,1000,1000,1000,
+        // 11.5〜13.0 (4回), 13.5〜15.0 (4回), 15.5〜17.0 (4回), 17.5〜19.0 (4回), 19.5〜21.0 (4回)
+        1300,1300,1300,1300, 1600,1600,1600,1600, 1900,1900,1900,1900, 2200,2200,2200,2200, 2500,2500,2500,2500,
+        // 21.5〜23.0 (4回), 23.5〜25.0 (4回), 25.5〜27.0 (4回), 27.5〜29.0 (4回), 29.5〜31.0 (4回)
+        3000,3000,3000,3000, 3500,3500,3500,3500, 4000,4000,4000,4000, 4500,4500,4500,4500, 5000,5000,5000,5000,
+        // 31.5〜33.0 (4回), 33.5〜35.0 (4回), 35.5〜37.0 (4回), 37.5〜39.0 (4回), 39.5〜40.0 (2回)
+        6000,6000,6000,6000, 7000,7000,7000,7000, 8000,8000,8000,8000, 9000,9000,9000,9000, 10000,10000,
+        // 40.5〜41.0 (2回), 41.5〜43.0 (4回), 43.5〜45.0 (4回), 45.5〜47.0 (4回), 47.5〜49.0 (4回), 49.5〜50.0 (2回)
+        10000,10000, 11000,11000,11000,11000, 12000,12000,12000,12000, 13000,13000,13000,13000, 14000,14000,14000,14000, 15000,15000
+      ];
+
+      // 通常アメ (98要素: toPl 1.5 〜 50.0)
+      const normalCandy = [
+        // 1.5〜11.0 (20回: 1個)
+        1,1,1,1, 1,1,1,1, 1,1,1,1, 1,1,1,1, 1,1,1,1,
+        // 11.5〜21.0 (20回: 2個)
+        2,2,2,2, 2,2,2,2, 2,2,2,2, 2,2,2,2, 2,2,2,2,
+        // 21.5〜26.0 (10回: 3個)
+        3,3,3,3, 3,3,3,3, 3,3,
+        // 26.5〜31.0 (10回: 4個)
+        4,4, 4,4,4,4, 4,4,4,4,
+        // 31.5〜33.0 (4回: 6個), 33.5〜35.0 (4回: 8個), 35.5〜37.0 (4回: 10個), 37.5〜39.0 (4回: 12個), 39.5〜40.0 (2回: 15個)
+        6,6,6,6, 8,8,8,8, 10,10,10,10, 12,12,12,12, 15,15,
+        // 40.5〜50.0 (20回: 0個)
+        0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0
+      ];
+
+      // 通常アメXL (98要素: toPl 1.5 〜 50.0)
+      const normalXl = [
+        ...Array(78).fill(0),
+        // 40.5〜42.0 (4回: 10), 42.5〜44.0 (4回: 12), 44.5〜46.0 (4回: 15), 46.5〜48.0 (4回: 17), 48.5〜50.0 (4回: 20)
+        10,10, 10,10, 12,12, 12,12, 15,15, 15,15, 17,17, 17,17, 20,20, 20,20
+      ];
+
+      // シャドウアメ (98要素: toPl 1.5 〜 50.0)
+      const shadowCandy = [
+        // 1.5〜11.0 (20回: 2個)
+        2,2,2,2, 2,2,2,2, 2,2,2,2, 2,2,2,2, 2,2,2,2,
+        // 11.5〜21.0 (20回: 3個)
+        3,3,3,3, 3,3,3,3, 3,3,3,3, 3,3,3,3, 3,3,3,3,
+        // 21.5〜26.0 (10回: 4個)
+        4,4,4,4, 4,4,4,4, 4,4,
+        // 26.5〜31.0 (10回: 5個)
+        5,5, 5,5,5,5, 5,5,5,5,
+        // 31.5〜33.0 (4回: 8個), 33.5〜35.0 (4回: 10個), 35.5〜37.0 (4回: 12個), 37.5〜39.0 (4回: 15個), 39.5〜40.0 (2回: 18個)
+        8,8,8,8, 10,10,10,10, 12,12,12,12, 15,15,15,15, 18,18,
+        // 40.5〜50.0 (20回: 0個)
+        0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0
+      ];
+
+      // シャドウアメXL (98要素: toPl 1.5 〜 50.0)
+      const shadowXl = [
+        ...Array(78).fill(0),
+        // 40.5〜42.0 (4回: 12), 42.5〜44.0 (4回: 15), 44.5〜46.0 (4回: 18), 46.5〜48.0 (4回: 21), 48.5〜50.0 (4回: 24)
+        12,12, 12,12, 15,15, 15,15, 18,18, 18,18, 21,21, 21,21, 24,24, 24,24
+      ];
+
+      // ライト(リトレーン)アメ (98要素: toPl 1.5 〜 50.0)
+      const purifiedCandy = [
+        // 1.5〜11.0 (20回: 1個)
+        1,1,1,1, 1,1,1,1, 1,1,1,1, 1,1,1,1, 1,1,1,1,
+        // 11.5〜21.0 (20回: 2個)
+        2,2,2,2, 2,2,2,2, 2,2,2,2, 2,2,2,2, 2,2,2,2,
+        // 21.5〜26.0 (10回: 3個)
+        3,3,3,3, 3,3,3,3, 3,3,
+        // 26.5〜31.0 (10回: 4個)
+        4,4, 4,4,4,4, 4,4,4,4,
+        // 31.5〜33.0 (4回: 6個), 33.5〜35.0 (4回: 8個), 35.5〜37.0 (4回: 9個), 37.5〜39.0 (4回: 11個), 39.5〜40.0 (2回: 13個)
+        6,6,6,6, 8,8,8,8, 9,9,9,9, 11,11,11,11, 13,13,
+        // 40.5〜50.0 (20回: 0個)
+        0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0
+      ];
+
+      // ライト(リトレーン)アメXL (98要素: toPl 1.5 〜 50.0)
+      const purifiedXl = [
+        ...Array(78).fill(0),
+        // 40.5〜42.0 (4回: 9), 42.5〜44.0 (4回: 11), 44.5〜46.0 (4回: 14), 46.5〜48.0 (4回: 16), 48.5〜50.0 (4回: 18)
+        9,9, 9,9, 11,11, 11,11, 14,14, 14,14, 16,16, 16,16, 18,18, 18,18
+      ];
+
+      // ムゲンダイナ専用アメ (PL15.0→50.0 = 8,900個)
+      const eternatusCandy = [
+        ...Array(20).fill(30),
+        ...Array(20).fill(60),
+        ...Array(10).fill(90),
+        ...Array(10).fill(120),
+        175,175,175,175, 225,225,225,225, 300,300,300,300, 375,375,375,375, 445,445,
+        ...Array(20).fill(0)
+      ];
+
+      // ムゲンダイナ専用アメXL (PL40.0→50.0 = 8,900個)
+      const eternatusXl = [
+        ...Array(78).fill(0),
+        100,100,100,100, 200,200,200,200, 400,400,400,400, 635,635,635,635, 890,890,890,890
+      ];
+
+      return Array.from({ length: 98 }, (_, i) => {
+        const fromPl = Number((1.0 + i * 0.5).toFixed(1));
+        const toPl = Number((1.5 + i * 0.5).toFixed(1));
+        const d = normalDust[i];
+        return {
+          fromPl,
+          toPl,
+          normal: { dust: d, candy: normalCandy[i], xl: normalXl[i] },
+          lucky: { dust: d / 2, candy: normalCandy[i], xl: normalXl[i] },
+          shadow: { dust: Math.round(d * 1.2), candy: shadowCandy[i], xl: shadowXl[i] },
+          purified: { dust: Math.round(d * 0.9), candy: purifiedCandy[i], xl: purifiedXl[i] },
+          eternatus: { dust: d, candy: eternatusCandy[i], xl: eternatusXl[i] }
+        };
+      });
+    })();
+
+    // 指定した起点PLからの「次の1回強化」コストを取得
+    function getSingleUpgradeCost(fromPl, isEternatus = false, costType = 'normal') {
+      const i = Math.round((fromPl - 1.0) * 2);
+      if (i < 0 || i >= UPGRADE_STEP_TABLE.length) return { stardust: 0, candy: 0, candyXl: 0 };
+      const row = UPGRADE_STEP_TABLE[i];
+      const cell = isEternatus ? row.eternatus : (row[costType] || row.normal);
+      return { stardust: cell.dust, candy: cell.candy, candyXl: cell.xl };
+    }
+
+    // 区間 fromPl → targetPl の累計消費量を1ステップずつ合算
+    function calculateCumulativeCost(fromPl, targetPl, isEternatus = false, costType = 'normal') {
+      const startIdx = Math.max(0, Math.round((fromPl - 1.0) * 2));
+      const endIdx = Math.min(98, Math.round((Math.min(50.0, targetPl) - 1.0) * 2));
+      if (endIdx <= startIdx) {
+        return { stardust: 0, candy: 0, candyXl: 0, steps: Math.max(0, Math.round((targetPl - fromPl) * 2)) };
+      }
+
+      let stardust = 0, candy = 0, candyXl = 0;
+      for (let i = startIdx; i < endIdx; i++) {
+        const row = UPGRADE_STEP_TABLE[i];
+        const cell = isEternatus ? row.eternatus : (row[costType] || row.normal);
+        stardust += cell.dust;
+        candy += cell.candy;
+        candyXl += cell.xl;
+      }
+
+      let steps = endIdx - startIdx;
+      if (targetPl === 51.0 && fromPl < 51.0) steps++;
+      return { stardust, candy, candyXl, steps };
+    }
+
+    // =========================================================================
+    // 3. 全国図鑑 No.0001〜No.1025 基礎種族値マスターデータ [図鑑No, 名前, 英語名, カテゴリ, 攻撃, 防御, HP]
+    // =========================================================================
+    const RAW_POKEMON = [
+      // 第1世代（カントー）
+      [1,"フシギダネ","Bulbasaur","カントー",118,111,128],[2,"フシギソウ","Ivysaur","カントー",151,143,155],[3,"フシギバナ","Venusaur","御三家",198,189,190],[3,"メガフシギバナ","Mega Venusaur","メガ",241,246,190],
+      [4,"ヒトカゲ","Charmander","カントー",116,93,118],[5,"リザード","Charmeleon","カントー",158,126,151],[6,"リザードン","Charizard","御三家",223,173,186],[6,"メガリザードンX","Mega Charizard X","メガ",273,213,186],[6,"メガリザードンY","Mega Charizard Y","メガ",319,212,186],
+      [7,"ゼニガメ","Squirtle","カントー",94,121,127],[8,"カメール","Wartortle","カントー",126,155,153],[9,"カメックス","Blastoise","御三家",171,207,188],[9,"メガカメックス","Mega Blastoise","メガ",264,237,188],
+      [10,"キャタピー","Caterpie","カントー",55,55,128],[11,"トランセル","Metapod","カントー",45,80,137],[12,"バタフリー","Butterfree","カントー",167,137,155],
+      [13,"ビードル","Weedle","カントー",63,50,120],[14,"コクーン","Kakuna","カントー",46,75,128],[15,"スピアー","Beedrill","カントー",169,130,163],[15,"メガスピアー","Mega Beedrill","メガ",303,148,163],
+      [16,"ポッポ","Pidgey","カントー",85,73,120],[17,"ピジョン","Pidgeotto","カントー",117,105,160],[18,"ピジョット","Pidgeot","PvP",166,154,195],[18,"メガピジョット","Mega Pidgeot","メガ",280,175,195],
+      [19,"コラッタ","Rattata","カントー",103,70,102],[19,"コラッタ（アローラ）","Rattata Alola","アローラ",103,70,102],[20,"ラッタ","Raticate","カントー",161,139,146],[20,"ラッタ（アローラ）","Raticate Alola","アローラ",135,154,181],
+      [21,"オニスズメ","Spearow","カントー",112,60,120],[22,"オニドリル","Fearow","カントー",182,133,163],[23,"アーボ","Ekans","カントー",110,97,111],[24,"アーボック","Arbok","カントー",167,153,155],
+      [25,"ピカチュウ","Pikachu","人気",112,96,111],[26,"ライチュウ","Raichu","カントー",193,151,155],[26,"ライチュウ（アローラ）","Raichu Alola","アローラ",201,154,155],[26,"メガライチュウX","Mega Raichu X","メガ",277,203,155],[26,"メガライチュウY","Mega Raichu Y","メガ",339,157,155],
+      [27,"サンド","Sandshrew","カントー",126,120,137],[27,"サンド（アローラ）","Sandshrew Alola","アローラ",125,129,137],[28,"サンドパン","Sandslash","カントー",182,175,181],[28,"サンドパン（アローラ）","Sandslash Alola","PvP",177,195,181],
+      [29,"ニドラン♀","Nidoran F","カントー",86,89,146],[30,"ニドリーナ","Nidorina","カントー",117,120,172],[31,"ニドクイン","Nidoqueen","PvP",180,173,207],
+      [32,"ニドラン♂","Nidoran M","カントー",105,76,130],[33,"ニドリーノ","Nidorino","カントー",137,111,156],[34,"ニドキング","Nidoking","カントー",204,156,191],
+      [35,"ピッピ","Clefairy","カントー",107,108,172],[36,"ピクシー","Clefable","PvP",178,162,216],[37,"ロコン","Vulpix","カントー",96,109,116],[37,"ロコン（アローラ）","Vulpix Alola","アローラ",96,109,116],
+      [38,"キュウコン","Ninetales","PvP",169,190,177],[38,"キュウコン（アローラ）","Ninetales Alola","PvP",170,193,177],[39,"プリン","Jigglypuff","カントー",80,41,251],[40,"プクリン","Wigglytuff","PvP",156,90,295],
+      [41,"ズバット","Zubat","カントー",83,73,120],[42,"ゴルバット","Golbat","PvP",161,150,181],[43,"ナゾノクサ","Oddish","カントー",131,112,128],[44,"クサイハナ","Gloom","カントー",153,136,155],[45,"ラフレシア","Vileplume","カントー",202,167,181],
+      [46,"パラス","Paras","カントー",121,99,111],[47,"パラセクト","Parasect","カントー",165,146,155],[48,"コンパン","Venonat","カントー",100,100,155],[49,"モルフォン","Venomoth","カントー",179,143,172],
+      [50,"ディグダ","Diglett","カントー",109,78,67],[50,"ディグダ（アローラ）","Diglett Alola","アローラ",108,81,67],[51,"ダグトリオ","Dugtrio","カントー",167,134,111],[51,"ダグトリオ（アローラ）","Dugtrio Alola","アローラ",201,142,111],
+      [52,"ニャース","Meowth","カントー",92,78,120],[52,"ニャース（アローラ）","Meowth Alola","アローラ",99,78,120],[52,"ニャース（ガラル）","Meowth Galar","ガラル",115,92,137],
+      [53,"ペルシアン","Persian","カントー",150,136,163],[53,"ペルシアン（アローラ）","Persian Alola","アローラ",158,136,163],[54,"コダック","Psyduck","カントー",122,95,137],[55,"ゴルダック","Golduck","カントー",191,162,190],
+      [56,"マンキー","Mankey","カントー",148,82,120],[57,"オコリザル","Primeape","PvP",207,138,163],[58,"ガーディ","Growlithe","カントー",136,93,146],[58,"ガーディ（ヒスイ）","Growlithe Hisui","ヒスイ",145,92,155],
+      [59,"ウインディ","Arcanine","カントー",227,166,207],[59,"ウインディ（ヒスイ）","Arcanine Hisui","ヒスイ",232,165,216],[60,"ニョロモ","Poliwag","カントー",101,82,120],[61,"ニョロゾ","Poliwhirl","カントー",130,123,163],[62,"ニョロボン","Poliwrath","PvP",182,184,207],
+      [63,"ケーシィ","Abra","カントー",195,82,93],[64,"ユンゲラー","Kadabra","カントー",232,117,120],[65,"フーディン","Alakazam","カントー",271,167,146],[65,"メガフーディン","Mega Alakazam","メガ",367,207,146],
+      [66,"ワンリキー","Machop","カントー",137,82,172],[67,"ゴーリキー","Machoke","カントー",177,125,190],[68,"カイリキー","Machamp","定番",234,159,207],
+      [69,"マダツボミ","Bellsprout","カントー",139,61,137],[70,"ウツドン","Weepinbell","カントー",172,92,163],[71,"ウツボット","Victreebel","PvP",207,135,190],[71,"メガウツボット","Mega Victreebel","メガ",265,181,190],
+      [72,"メノクラゲ","Tentacool","カントー",97,149,120],[73,"ドククラゲ","Tentacruel","PvP",166,209,190],[74,"イシツブテ","Geodude","カントー",132,132,120],[74,"イシツブテ（アローラ）","Geodude Alola","アローラ",132,132,120],
+      [75,"ゴローン","Graveler","カントー",164,164,146],[75,"ゴローン（アローラ）","Graveler Alola","アローラ",164,164,146],[76,"ゴローニャ","Golem","カントー",211,198,190],[76,"ゴローニャ（アローラ）","Golem Alola","アローラ",211,198,190],
+      [77,"ポニータ","Ponyta","カントー",170,127,137],[77,"ポニータ（ガラル）","Ponyta Galar","ガラル",170,127,137],[78,"ギャロップ","Rapidash","カントー",207,162,163],[78,"ギャロップ（ガラル）","Rapidash Galar","ガラル",207,162,163],
+      [79,"ヤドン","Slowpoke","カントー",109,98,207],[79,"ヤドン（ガラル）","Slowpoke Galar","ガラル",109,98,207],[80,"ヤドラン","Slowbro","カントー",177,180,216],[80,"ヤドラン（ガラル）","Slowbro Galar","ガラル",182,156,216],[80,"メガヤドラン","Mega Slowbro","メガ",224,259,216],
+      [81,"コイル","Magnemite","カントー",165,121,93],[82,"レアコイル","Magneton","カントー",223,169,137],[83,"カモネギ","Farfetchd","カントー",124,115,141],[83,"カモネギ（ガラル）","Farfetchd Galar","ガラル",174,114,141],
+      [84,"ドードー","Doduo","カントー",158,83,111],[85,"ドードリオ","Dodrio","カントー",218,140,155],[86,"パウワウ","Seel","カントー",85,121,163],[87,"ジュゴン","Dewgong","PvP",139,177,207],
+      [88,"ベトベター","Grimer","カントー",135,90,190],[88,"ベトベター（アローラ）","Grimer Alola","アローラ",135,90,190],[89,"ベトベトン","Muk","カントー",190,172,233],[89,"ベトベトン（アローラ）","Muk Alola","PvP",190,172,233],
+      [90,"シェルダー","Shellder","カントー",116,134,102],[91,"パルシェン","Cloyster","カントー",186,256,137],[92,"ゴース","Gastly","カントー",186,67,102],[93,"ゴースト","Haunter","カントー",223,107,128],
+      [94,"ゲンガー","Gengar","定番",261,149,155],[94,"メガゲンガー","Mega Gengar","メガ",349,199,155],[95,"イワーク","Onix","カントー",85,232,111],[96,"スリープ","Drowzee","カントー",89,136,155],[97,"スリーパー","Hypno","PvP",144,193,198],
+      [98,"クラブ","Krabby","カントー",181,124,102],[99,"キングラー","Kingler","カントー",240,181,146],[100,"ビリリダマ","Voltorb","カントー",109,111,120],[100,"ビリリダマ（ヒスイ）","Voltorb Hisui","ヒスイ",109,111,120],
+      [101,"マルマイン","Electrode","カントー",173,173,155],[101,"マルマイン（ヒスイ）","Electrode Hisui","ヒスイ",176,176,155],[102,"タマタマ","Exeggcute","カントー",107,125,155],[103,"ナッシー","Exeggutor","カントー",233,149,216],[103,"ナッシー（アローラ）","Exeggutor Alola","アローラ",230,153,216],
+      [104,"カラカラ","Cubone","カントー",90,144,137],[105,"ガラガラ","Marowak","カントー",144,186,155],[105,"ガラガラ（アローラ）","Marowak Alola","PvP",144,186,155],[106,"サワムラー","Hitmonlee","カントー",224,181,137],[107,"エビワラー","Hitmonchan","カントー",193,197,137],
+      [108,"ベロリンガ","Lickitung","PvP",108,137,207],[109,"ドガース","Koffing","カントー",119,141,120],[110,"マタドガス","Weezing","カントー",174,197,163],[110,"マタドガス（ガラル）","Weezing Galar","PvP",174,197,163],
+      [111,"サイホーン","Rhyhorn","カントー",140,127,190],[112,"サイドン","Rhydon","カントー",222,171,233],[113,"ラッキー","Chansey","ジム防衛",60,128,487],[114,"モンジャラ","Tangela","カントー",183,169,163],
+      [115,"ガルーラ","Kangaskhan","カントー",181,165,233],[115,"メガガルーラ","Mega Kangaskhan","メガ",246,210,233],[116,"タッツー","Horsea","カントー",129,103,102],[117,"シードラ","Seadra","カントー",187,156,146],
+      [118,"トサキント","Goldeen","カントー",123,110,128],[119,"アズマオウ","Seaking","PvP",175,147,190],[120,"ヒトデマン","Staryu","カントー",137,112,102],[121,"スターミー","Starmie","カントー",210,184,155],[121,"メガスターミー","Mega Starmie","メガ",276,229,155],
+      [122,"バリヤード","Mr. Mime","カントー",192,205,120],[122,"バリヤード（ガラル）","Mr. Mime Galar","ガラル",183,169,137],[123,"ストライク","Scyther","カントー",218,170,172],[124,"ルージュラ","Jynx","カントー",223,151,163],
+      [125,"エレブー","Electabuzz","カントー",198,158,163],[126,"ブーバー","Magmar","カントー",206,154,163],[127,"カイロス","Pinsir","カントー",238,182,163],[127,"メガカイロス","Mega Pinsir","メガ",305,231,163],[128,"ケンタロス","Tauros","カントー",198,183,181],
+      [129,"コイキング","Magikarp","カントー",29,85,85],[130,"ギャラドス","Gyarados","定番",237,186,216],[130,"メガギャラドス","Mega Gyarados","メガ",292,247,216],[131,"ラプラス","Lapras","PvP",165,174,277],[132,"メタモン","Ditto","カントー",91,91,134],
+      [133,"イーブイ","Eevee","人気",104,114,146],[134,"シャワーズ","Vaporeon","カントー",205,161,277],[135,"サンダース","Jolteon","カントー",232,182,163],[136,"ブースター","Flareon","カントー",246,179,163],
+      [137,"ポリゴン","Porygon","カントー",153,136,163],[138,"オムナイト","Omanyte","カントー",155,153,111],[139,"オムスター","Omastar","カントー",207,201,172],[140,"カブト","Kabuto","カントー",148,140,102],[141,"カブトプス","Kabutops","カントー",220,186,155],
+      [142,"プテラ","Aerodactyl","カントー",221,159,190],[142,"メガプテラ","Mega Aerodactyl","メガ",292,210,190],[143,"カビゴン","Snorlax","定番",190,169,330],
+      [144,"フリーザー","Articuno","伝説",192,236,207],[144,"フリーザー（ガラル）","Articuno Galar","伝説",202,216,207],[145,"サンダー","Zapdos","伝説",253,185,207],[145,"サンダー（ガラル）","Zapdos Galar","伝説",252,189,207],
+      [146,"ファイヤー","Moltres","伝説",251,181,207],[146,"ファイヤー（ガラル）","Moltres Galar","伝説",202,231,207],
+      [147,"ミニリュウ","Dratini","カントー",119,91,121],[148,"ハクリュー","Dragonair","PvP",163,135,156],[149,"カイリュー","Dragonite","600族",263,198,209],[149,"メガカイリュー","Mega Dragonite","メガ",299,255,209],
+      [150,"ミュウツー","Mewtwo","伝説",300,182,214],[150,"メガミュウツーX","Mega Mewtwo X","メガ",399,215,228],[150,"メガミュウツーY","Mega Mewtwo Y","メガ",413,223,228],[151,"ミュウ","Mew","幻",210,210,225],
+
+      // 第2世代（ジョウト）
+      [152,"チコリータ","Chikorita","ジョウト",92,122,128],[153,"ベイリーフ","Bayleef","ジョウト",122,155,155],[154,"メガニウム","Meganium","御三家",168,202,190],
+      [155,"ヒノアラシ","Cyndaquil","ジョウト",116,93,118],[156,"マグマラシ","Quilava","ジョウト",158,126,151],[157,"バクフーン","Typhlosion","御三家",223,173,186],[157,"バクフーン（ヒスイ）","Typhlosion Hisui","ヒスイ",238,172,177],
+      [158,"ワニノコ","Totodile","ジョウト",117,109,137],[159,"アリゲイツ","Croconaw","ジョウト",150,142,163],[160,"オーダイル","Feraligatr","御三家",205,188,198],
+      [161,"オタチ","Sentret","ジョウト",79,73,111],[162,"オオタチ","Furret","ジョウト",148,125,198],[163,"ホーホー","Hoothoot","ジョウト",67,88,155],[164,"ヨルノズク","Noctowl","PvP",145,156,225],
+      [165,"レディバ","Ledyba","ジョウト",72,118,120],[166,"レディアン","Ledian","ジョウト",107,179,146],[167,"イトマル","Spinarak","ジョウト",105,73,120],[168,"アリアドス","Ariados","PvP",161,124,172],
+      [169,"クロバット","Crobat","ジョウト",194,178,198],[170,"チョンチー","Chinchou","ジョウト",106,97,181],[171,"ランターン","Lanturn","PvP",146,137,268],
+      [172,"ピチュー","Pichu","ジョウト",77,53,85],[173,"ピィ","Cleffa","ジョウト",75,79,137],[174,"ププリン","Igglybuff","ジョウト",69,32,207],[175,"トゲピー","Togepi","ジョウト",67,116,111],[176,"トゲチック","Togetic","ジョウト",139,181,146],
+      [177,"ネイティ","Natu","ジョウト",134,89,120],[178,"ネイティオ","Xatu","ジョウト",192,146,163],[179,"メリープ","Mareep","ジョウト",114,79,146],[180,"モココ","Flaaffy","ジョウト",145,109,172],[181,"デンリュウ","Ampharos","ジョウト",211,169,207],[181,"メガデンリュウ","Mega Ampharos","メガ",294,203,207],
+      [182,"キレイハナ","Bellossom","ジョウト",169,186,181],[183,"マリル","Marill","ジョウト",37,93,172],[184,"マリルリ","Azumarill","PvP",112,152,225],[185,"ウソッキー","Sudowoodo","ジョウト",167,176,172],
+      [186,"ニョロトノ","Politoed","PvP",174,179,207],[187,"ハネッコ","Hoppip","ジョウト",67,94,111],[188,"ポポッコ","Skiploom","ジョウト",91,120,146],[189,"ワタッコ","Jumpluff","PvP",118,183,181],
+      [190,"エイパム","Aipom","ジョウト",136,112,146],[191,"ヒマナッツ","Sunkern","ジョウト",55,55,102],[192,"キマワリ","Sunflora","ジョウト",185,135,181],[193,"ヤンヤンマ","Yanma","ジョウト",154,94,163],
+      [194,"ウパー","Wooper","ジョウト",75,66,146],[194,"ウパー（パルデア）","Wooper Paldea","パルデア",75,66,146],[195,"ヌオー","Quagsire","PvP",152,143,216],[196,"エーフィ","Espeon","ジョウト",261,175,163],[197,"ブラッキー","Umbreon","PvP",126,240,216],
+      [198,"ヤミカラス","Murkrow","ジョウト",175,87,155],[199,"ヤドキング","Slowking","ジョウト",177,180,216],[199,"ヤドキング（ガラル）","Slowking Galar","ガラル",190,180,216],[200,"ムウマ","Misdreavus","ジョウト",167,154,155],[201,"アンノーン","Unown","ジョウト",136,91,134],
+      [202,"ソーナンス","Wobbuffet","ジョウト",60,106,382],[203,"キリンリキ","Girafarig","ジョウト",182,133,172],[204,"クヌギダマ","Pineco","ジョウト",108,122,137],[205,"フォレトス","Forretress","ジョウト",161,205,181],
+      [206,"ノコッチ","Dunsparce","PvP",131,128,225],[207,"グライガー","Gligar","PvP",143,184,163],[208,"ハガネール","Steelix","PvP",148,272,181],[208,"メガハガネール","Mega Steelix","メガ",212,327,181],
+      [209,"ブルー","Snubbull","ジョウト",137,85,155],[210,"グランブル","Granbull","ジョウト",212,131,207],[211,"ハリーセン","Qwilfish","ジョウト",184,138,163],[211,"ハリーセン（ヒスイ）","Qwilfish Hisui","ヒスイ",184,138,163],
+      [212,"ハッサム","Scizor","ジョウト",236,181,172],[212,"メガハッサム","Mega Scizor","メガ",279,250,172],[213,"ツボツボ","Shuckle","ジョウト",17,396,85],[214,"ヘラクロス","Heracross","ジョウト",234,179,190],[214,"メガヘラクロス","Mega Heracross","メガ",334,223,190],
+      [215,"ニューラ","Sneasel","ジョウト",189,146,146],[215,"ニューラ（ヒスイ）","Sneasel Hisui","ヒスイ",189,146,146],[216,"ヒメグマ","Teddiursa","ジョウト",142,93,155],[217,"リングマ","Ursaring","ジョウト",236,144,207],
+      [218,"マグマッグ","Slugma","ジョウト",118,71,120],[219,"マグカルゴ","Magcargo","PvP",139,191,155],[220,"ウリムー","Swinub","ジョウト",90,69,137],[221,"イノムー","Piloswine","ジョウト",181,138,225],[222,"サニーゴ","Corsola","ジョウト",118,156,146],[222,"サニーゴ（ガラル）","Corsola Galar","ガラル",118,156,155],
+      [223,"テッポウオ","Remoraid","ジョウト",127,69,111],[224,"オクタン","Octillery","ジョウト",197,141,181],[225,"デリバード","Delibird","ジョウト",128,90,128],[226,"マンタイン","Mantine","PvP",148,226,198],[227,"エアームド","Skarmory","PvP",148,226,163],[227,"メガエアームド","Mega Skarmory","メガ",273,228,163],
+      [228,"デルビル","Houndour","ジョウト",152,83,128],[229,"ヘルガー","Houndoom","ジョウト",224,144,181],[229,"メガヘルガー","Mega Houndoom","メガ",289,194,181],[230,"キングドラ","Kingdra","ジョウト",194,194,181],
+      [231,"ゴマゾウ","Phanpy","ジョウト",107,98,207],[232,"ドンファン","Donphan","ジョウト",214,185,207],[233,"ポリゴン2","Porygon2","PvP",198,180,198],[234,"オドシシ","Stantler","ジョウト",192,131,177],[235,"ドーブル","Smeargle","ジョウト",40,83,146],
+      [236,"バルキー","Tyrogue","ジョウト",64,64,111],[237,"カポエラー","Hitmontop","ジョウト",173,207,137],[238,"ムチュール","Smoochum","ジョウト",153,91,128],[239,"エレキッド","Elekid","ジョウト",135,101,128],[240,"ブビィ","Magby","ジョウト",151,99,128],[241,"ミルタンク","Miltank","ジョウト",157,193,216],[242,"ハピナス","Blissey","ジム防衛",129,169,496],
+      [243,"ライコウ","Raikou","伝説",241,195,207],[244,"エンテイ","Entei","伝説",235,171,251],[245,"スイクン","Suicune","伝説",180,235,225],
+      [246,"ヨーギラス","Larvitar","ジョウト",115,93,137],[247,"サナギラス","Pupitar","ジョウト",155,133,172],[248,"バンギラス","Tyranitar","600族",251,207,225],[248,"メガバンギラス","Mega Tyranitar","メガ",309,276,225],
+      [249,"ルギア","Lugia","伝説",193,310,235],[250,"ホウオウ","Ho-Oh","伝説",239,244,214],[251,"セレビィ","Celebi","幻",210,210,225],
+
+      // 第3世代（ホウエン）
+      [252,"キモリ","Treecko","ホウエン",124,94,120],[253,"ジュプトル","Grovyle","ホウエン",172,120,137],[254,"ジュカイン","Sceptile","御三家",223,169,172],[254,"メガジュカイン","Mega Sceptile","メガ",320,186,172],
+      [255,"アチャモ","Torchic","ホウエン",130,87,128],[256,"ワカシャモ","Combusken","ホウエン",163,115,155],[257,"バシャーモ","Blaziken","御三家",240,141,190],[257,"メガバシャーモ","Mega Blaziken","メガ",329,168,190],
+      [258,"ミズゴロウ","Mudkip","ホウエン",126,93,137],[259,"ヌマクロー","Marshtomp","ホウエン",156,133,172],[260,"ラグラージ","Swampert","御三家",208,175,225],[260,"メガラグラージ","Mega Swampert","メガ",283,218,225],
+      [261,"ポチエナ","Poochyena","ホウエン",96,61,111],[262,"グラエナ","Mightyena","ホウエン",171,132,172],
+      [263,"ジグザグマ","Zigzagoon","ホウエン",58,80,116],[263,"ジグザグマ（ガラル）","Zigzagoon Galar","ガラル",58,80,116],[264,"マッスグマ","Linoone","ホウエン",142,128,186],[264,"マッスグマ（ガラル）","Linoone Galar","ガラル",142,128,186],
+      [265,"ケムッソ","Wurmple","ホウエン",75,59,128],[266,"カラサリス","Silcoon","ホウエン",60,77,137],[267,"アゲハント","Beautifly","ホウエン",189,98,155],[268,"マユルド","Cascoon","ホウエン",60,77,137],[269,"ドクケイル","Dustox","ホウエン",98,162,155],
+      [270,"ハスボー","Lotad","ホウエン",71,77,120],[271,"ハスブレロ","Lombre","ホウエン",112,119,155],[272,"ルンパッパ","Ludicolo","ホウエン",173,176,190],
+      [273,"タネボー","Seedot","ホウエン",71,77,120],[274,"コノハナ","Nuzleaf","ホウエン",134,78,172],[275,"ダーテング","Shiftry","PvP",200,121,207],
+      [276,"スバメ","Taillow","ホウエン",106,61,120],[277,"オオスバメ","Swellow","ホウエン",185,124,155],
+      [278,"キャモメ","Wingull","ホウエン",106,61,120],[279,"ペリッパー","Pelipper","PvP",175,174,155],
+      [280,"ラルトス","Ralts","ホウエン",79,59,99],[281,"キルリア","Kirlia","ホウエン",117,90,116],[282,"サーナイト","Gardevoir","定番",237,195,169],[282,"メガサーナイト","Mega Gardevoir","メガ",326,229,169],
+      [283,"アメタマ","Surskit","ホウエン",93,87,120],[284,"アメモース","Masquerain","ホウエン",192,150,172],
+      [285,"キノココ","Shroomish","ホウエン",74,110,155],[286,"キノガッサ","Breloom","ホウエン",241,144,155],
+      [287,"ナマケロ","Slakoth","ホウエン",104,92,155],[288,"ヤルキモノ","Vigoroth","PvP",159,145,190],[289,"ケッキング","Slaking","ホウエン",290,166,284],
+      [290,"ツチニン","Nincada","ホウエン",80,126,104],[291,"テッカニン","Ninjask","ホウエン",199,112,156],[292,"ヌケニン","Shedinja","ホウエン",153,73,1],
+      [293,"ゴニョニョ","Whismur","ホウエン",92,42,162],[294,"ドゴーム","Loudred","ホウエン",134,81,197],[295,"バクオング","Exploud","ホウエン",179,137,232],
+      [296,"マクノシタ","Makuhita","ホウエン",99,54,176],[297,"ハリテヤマ","Hariyama","ホウエン",209,114,302],
+      [298,"ルリリ","Azurill","ホウエン",36,71,137],[299,"ノズパス","Nosepass","ホウエン",82,215,102],
+      [300,"エネコ","Skitty","ホウエン",84,79,137],[301,"エネコロロ","Delcatty","ホウエン",132,127,172],
+      [302,"ヤミラミ","Sableye","PvP",141,136,137],[302,"メガヤミラミ","Mega Sableye","メガ",151,216,137],[303,"クチート","Mawile","ホウエン",155,141,137],[303,"メガクチート","Mega Mawile","メガ",188,217,137],
+      [304,"ココドラ","Aron","ホウエン",121,141,137],[305,"コドラ","Lairon","ホウエン",158,198,155],[306,"ボスゴドラ","Aggron","ホウエン",198,257,172],[306,"メガボスゴドラ","Mega Aggron","メガ",247,331,172],
+      [307,"アサナン","Meditite","ホウエン",78,107,102],[308,"チャーレム","Medicham","PvP",121,152,155],[308,"メガチャーレム","Mega Medicham","メガ",205,179,155],
+      [309,"ラクライ","Electrike","ホウエン",123,78,120],[310,"ライボルト","Manectric","ホウエン",215,127,172],[310,"メガライボルト","Mega Manectric","メガ",286,179,172],
+      [311,"プラスル","Plusle","ホウエン",167,129,155],[312,"マイナン","Minun","ホウエン",147,150,155],[313,"バルビート","Volbeat","ホウエン",143,166,163],[314,"イルミーゼ","Illumise","ホウエン",143,166,163],
+      [315,"ロゼリア","Roselia","ホウエン",186,131,137],[316,"ゴクリン","Gulpin","ホウエン",80,99,172],[317,"マルノーム","Swalot","ホウエン",140,159,225],
+      [318,"キバニア","Carvanha","ホウエン",171,39,128],[319,"サメハダー","Sharpedo","ホウエン",243,82,172],[319,"メガサメハダー","Mega Sharpedo","メガ",289,144,172],
+      [320,"ホエルコ","Wailmer","ホウエン",136,68,277],[321,"ホエルオー","Wailord","ホウエン",175,87,347],
+      [322,"ドンメル","Numel","ホウエン",119,79,155],[323,"バクーダ","Camerupt","ホウエン",194,136,172],[323,"メガバクーダ","Mega Camerupt","メガ",253,183,172],[324,"コータス","Torkoal","ホウエン",151,203,172],
+      [325,"バネブー","Spoink","ホウエン",125,122,155],[326,"ブーピッグ","Grumpig","ホウエン",171,188,190],[327,"パッチール","Spinda","ホウエン",116,116,155],
+      [328,"ナックラー","Trapinch","ホウエン",162,78,128],[329,"ビブラーバ","Vibrava","ホウエン",134,99,137],[330,"フライゴン","Flygon","ホウエン",205,168,190],
+      [331,"サボネア","Cacnea","ホウエン",156,74,137],[332,"ノクタス","Cacturne","ホウエン",221,115,172],
+      [333,"チルット","Swablu","ホウエン",76,132,128],[334,"チルタリス","Altaria","PvP",141,201,181],[334,"メガチルタリス","Mega Altaria","メガ",222,218,181],
+      [335,"ザングース","Zangoose","ホウエン",222,124,177],[336,"ハブネーク","Seviper","ホウエン",196,118,177],[337,"ルナトーン","Lunatone","ホウエン",178,153,207],[338,"ソルロック","Solrock","ホウエン",178,153,207],
+      [339,"ドジョッチ","Barboach","ホウエン",93,82,137],[340,"ナマズン","Whiscash","PvP",151,141,242],
+      [341,"ヘイガニ","Corphish","ホウエン",141,99,125],[342,"シザリガー","Crawdaunt","ホウエン",224,142,160],
+      [343,"ヤジロン","Baltoy","ホウエン",77,124,120],[344,"ネンドール","Claydol","ホウエン",140,229,155],
+      [345,"リリーラ","Lileep","ホウエン",105,150,165],[346,"ユレイドル","Cradily","PvP",152,194,200],
+      [347,"アノプス","Anorith","ホウエン",176,100,128],[348,"アーマルド","Armaldo","ホウエン",222,174,181],
+      [349,"ヒンバス","Feebas","ホウエン",29,85,85],[350,"ミロカロス","Milotic","ホウエン",192,219,216],[351,"ポワルン","Castform","ホウエン",139,139,172],[352,"カクレオン","Kecleon","ホウエン",161,189,155],
+      [353,"カゲボウズ","Shuppet","ホウエン",138,65,127],[354,"ジュペッタ","Banette","ホウエン",218,126,162],[354,"メガジュペッタ","Mega Banette","メガ",311,160,162],
+      [355,"ヨマワル","Duskull","ホウエン",70,162,85],[356,"サマヨール","Dusclops","PvP",124,234,120],[357,"トロピウス","Tropius","PvP",136,163,223],[358,"チリーン","Chimecho","ホウエン",175,170,181],
+      [359,"アブソル","Absol","ホウエン",246,120,163],[359,"メガアブソル","Mega Absol","メガ",314,130,163],[360,"ソーナノ","Wynaut","ホウエン",41,86,216],
+      [361,"ユキワラシ","Snorunt","ホウエン",95,95,137],[362,"オニゴーリ","Glalie","ホウエン",162,162,190],[362,"メガオニゴーリ","Mega Glalie","メガ",252,168,190],
+      [363,"タマザラシ","Spheal","ホウエン",95,90,172],[364,"トドグラー","Sealeo","ホウエン",137,132,207],[365,"トドゼルガ","Walrein","PvP",182,176,242],
+      [366,"パールル","Clamperl","ホウエン",133,135,111],[367,"ハンテール","Huntail","ホウエン",197,179,146],[368,"サクラビス","Gorebyss","ホウエン",211,179,146],[369,"ジーランス","Relicanth","ホウエン",162,203,225],[370,"ラブカス","Luvdisc","ホウエン",81,128,125],
+      [371,"タツベイ","Bagon","ホウエン",134,93,128],[372,"コモルー","Shelgon","ホウエン",172,155,163],[373,"ボーマンダ","Salamence","600族",277,168,216],[373,"メガボーマンダ","Mega Salamence","メガ",310,251,216],
+      [374,"ダンバル","Beldum","ホウエン",96,132,120],[375,"メタング","Metang","ホウエン",138,176,155],[376,"メタグロス","Metagross","600族",257,228,190],[376,"メガメタグロス","Mega Metagross","メガ",300,289,190],
+      [377,"レジロック","Regirock","伝説",179,309,190],[378,"レジアイス","Regice","伝説",179,309,190],[379,"レジスチル","Registeel","伝説",143,285,190],
+      [380,"ラティアス","Latias","伝説",228,246,190],[380,"メガラティアス","Mega Latias","メガ",289,297,190],[381,"ラティオス","Latios","伝説",268,212,190],[381,"メガラティオス","Mega Latios","メガ",335,241,190],
+      [382,"カイオーガ","Kyogre","伝説",270,228,205],[382,"ゲンシカイオーガ","Primal Kyogre","ゲンシ",353,268,218],[383,"グラードン","Groudon","伝説",270,228,205],[383,"ゲンシグラードン","Primal Groudon","ゲンシ",353,268,218],
+      [384,"レックウザ","Rayquaza","伝説",284,170,213],[384,"メガレックウザ","Mega Rayquaza","メガ",377,210,227],[385,"ジラーチ","Jirachi","幻",210,210,225],
+      [386,"デオキシス（ノーマル）","Deoxys Normal","幻",345,115,137],[386,"デオキシス（アタック）","Deoxys Attack","幻",414,46,137],[386,"デオキシス（ディフェンス）","Deoxys Defense","PvP",144,330,137],[386,"デオキシス（スピード）","Deoxys Speed","幻",230,218,137],
+
+      // 第4世代（シンオウ）
+      [387,"ナエトル","Turtwig","シンオウ",119,110,146],[388,"ハヤシガメ","Grotle","シンオウ",157,143,181],[389,"ドダイトス","Torterra","御三家",202,188,216],
+      [390,"ヒコザル","Chimchar","シンオウ",113,86,127],[391,"モウカザル","Monferno","シンオウ",158,105,162],[392,"ゴウカザル","Infernape","御三家",222,151,183],
+      [393,"ポッチャマ","Piplup","シンオウ",112,102,142],[394,"ポッタイシ","Prinplup","シンオウ",150,139,162],[395,"エンペルト","Empoleon","御三家",210,186,197],
+      [396,"ムックル","Starly","シンオウ",101,58,120],[397,"ムクバード","Staravia","シンオウ",142,94,146],[398,"ムクホーク","Staraptor","シンオウ",234,140,198],[398,"メガムクホーク","Mega Staraptor","メガ",278,207,198],
+      [399,"ビッパ","Bidoof","シンオウ",80,73,153],[400,"ビーダル","Bibarel","シンオウ",162,119,188],
+      [401,"コロボーシ","Kricketot","シンオウ",45,74,114],[402,"コロトック","Kricketune","シンオウ",160,100,184],
+      [403,"コリンク","Shinx","シンオウ",117,64,128],[404,"ルクシオ","Luxio","シンオウ",159,95,155],[405,"レントラー","Luxray","シンオウ",232,156,190],
+      [406,"スボミー","Budew","シンオウ",91,109,120],[407,"ロズレイド","Roserade","シンオウ",243,185,155],
+      [408,"ズガイドス","Cranidos","シンオウ",218,71,167],[409,"ラムパルド","Rampardos","シンオウ",295,109,219],[410,"タテトプス","Shieldon","シンオウ",76,195,102],[411,"トリデプス","Bastiodon","PvP",94,286,155],
+      [412,"ミノムッチ","Burmy","シンオウ",53,83,120],[413,"ミノマダム（ゴミ）","Wormadam Trash","PvP",127,175,155],[414,"ガーメイル","Mothim","シンオウ",185,98,172],
+      [415,"ミツハニー","Combee","シンオウ",59,83,102],[416,"ビークイン","Vespiquen","シンオウ",149,190,172],[417,"パチリス","Pachirisu","PvP",94,172,155],
+      [418,"ブイゼル","Buizel","シンオウ",132,67,146],[419,"フローゼル","Floatzel","シンオウ",221,114,198],
+      [420,"チェリンボ","Cherubi","シンオウ",108,92,128],[421,"チェリム","Cherrim","シンオウ",170,153,172],
+      [422,"カラナクシ","Shellos","シンオウ",103,105,183],[423,"トリトドン","Gastrodon","PvP",169,143,242],[424,"エテボース","Ambipom","シンオウ",205,143,181],
+      [425,"フワンテ","Drifloon","シンオウ",117,80,207],[426,"フワライド","Drifblim","PvP",180,102,312],
+      [427,"ミミロル","Buneary","シンオウ",130,105,146],[428,"ミミロップ","Lopunny","シンオウ",156,194,163],[428,"メガミミロップ","Mega Lopunny","メガ",282,214,163],
+      [429,"ムウマージ","Mismagius","シンオウ",211,187,155],[430,"ドンカラス","Honchkrow","シンオウ",243,103,225],
+      [431,"ニャルマー","Glameow","シンオウ",109,82,135],[432,"ブニャット","Purugly","シンオウ",172,133,174],[433,"リーシャン","Chingling","シンオウ",114,94,128],
+      [434,"スカンプー","Stunky","シンオウ",121,90,160],[435,"スカタンク","Skuntank","PvP",184,132,230],
+      [436,"ドーミラー","Bronzor","シンオウ",43,154,149],[437,"ドータクン","Bronzong","シンオウ",161,213,167],
+      [438,"ウソハチ","Bonsly","シンオウ",124,133,137],[439,"マネネ","Mime Jr.","シンオウ",125,142,85],[440,"ピンプク","Happiny","シンオウ",25,77,225],
+      [441,"ペラップ","Chatot","シンオウ",183,91,183],[442,"ミカルゲ","Spiritomb","シンオウ",169,199,137],
+      [443,"フカマル","Gible","シンオウ",124,84,151],[444,"ガバイト","Gabite","シンオウ",172,125,169],[445,"ガブリアス","Garchomp","600族",261,193,239],[445,"メガガブリアス","Mega Garchomp","メガ",339,222,239],
+      [446,"ゴンベ","Munchlax","シンオウ",137,117,286],[447,"リオル","Riolu","シンオウ",127,78,120],[448,"ルカリオ","Lucario","定番",236,144,172],[448,"メガルカリオ","Mega Lucario","メガ",310,175,172],
+      [449,"ヒポポタス","Hippopotas","シンオウ",124,118,169],[450,"カバルドン","Hippowdon","シンオウ",201,191,239],
+      [451,"スコルピ","Skorupi","シンオウ",93,151,120],[452,"ドラピオン","Drapion","PvP",180,202,172],
+      [453,"グレッグル","Croagunk","シンオウ",116,76,134],[454,"ドクロッグ","Toxicroak","PvP",211,133,195],[455,"マスキッパ","Carnivine","シンオウ",187,136,179],
+      [456,"ケイコウオ","Finneon","シンオウ",96,116,135],[457,"ネオラント","Lumineon","シンオウ",142,170,170],[458,"タマンタ","Mantyke","シンオウ",105,179,128],
+      [459,"ユキカブリ","Snover","シンオウ",115,105,155],[460,"ユキノオー","Abomasnow","PvP",178,158,207],[460,"メガユキノオー","Mega Abomasnow","メガ",240,191,207],
+      [461,"マニューラ","Weavile","シンオウ",243,171,172],[462,"ジバコイル","Magnezone","シンオウ",238,205,172],[463,"ベロベルト","Lickilicky","PvP",161,181,242],
+      [464,"ドサイドン","Rhyperior","定番",241,190,251],[465,"モジャンボ","Tangrowth","シンオウ",207,184,225],[466,"エレキブル","Electivire","シンオウ",249,163,181],[467,"ブーバーン","Magmortar","シンオウ",247,172,181],[468,"トゲキッス","Togekiss","定番",225,217,198],
+      [469,"メガヤンマ","Yanmega","シンオウ",231,156,200],[470,"リーフィア","Leafeon","シンオウ",216,219,163],[471,"グレイシア","Glaceon","シンオウ",238,205,163],[472,"グライオン","Gliscor","PvP",185,222,181],[473,"マンムー","Mamoswine","定番",247,146,242],
+      [474,"ポリゴンZ","Porygon-Z","シンオウ",264,150,198],[475,"エルレイド","Gallade","シンオウ",237,195,169],[475,"メガエルレイド","Mega Gallade","メガ",326,230,169],[476,"ダイノーズ","Probopass","シンオウ",135,275,155],[477,"ヨノワール","Dusknoir","シンオウ",180,254,128],
+      [478,"ユキメノコ","Froslass","PvP",171,150,172],[479,"ロトム","Rotom","シンオウ",185,159,137],[479,"ウォッシュロトム","Wash Rotom","シンオウ",204,219,137],[479,"ヒートロトム","Heat Rotom","シンオウ",204,219,137],
+      [480,"ユクシー","Uxie","伝説",156,270,181],[481,"エムリット","Mesprit","伝説",212,212,190],[482,"アグノム","Azelf","伝説",270,151,181],
+      [483,"ディアルガ","Dialga","伝説",275,211,205],[483,"ディアルガ（オリジン）","Dialga Origin","伝説",270,225,205],[484,"パルキア","Palkia","伝説",280,215,189],[484,"パルキア（オリジン）","Palkia Origin","伝説",286,223,189],
+      [485,"ヒードラン","Heatran","伝説",251,213,209],[486,"レジギガス","Regigigas","伝説",287,210,221],[487,"ギラティナ（アナザー）","Giratina Altered","伝説",187,225,284],[487,"ギラティナ（オリジン）","Giratina Origin","伝説",225,187,284],
+      [488,"クレセリア","Cresselia","伝説",152,258,260],[489,"フィオネ","Phione","幻",162,162,190],[490,"マナフィ","Manaphy","幻",210,210,225],
+      [491,"ダークライ","Darkrai","幻",285,198,172],[491,"メガダークライ","Mega Darkrai","メガ",325,265,172],[492,"シェイミ（ランド）","Shaymin Land","幻",210,210,225],[492,"シェイミ（スカイ）","Shaymin Sky","幻",261,166,225],[493,"アルセウス","Arceus","幻",238,238,237],
+
+      // 第5世代（イッシュ）
+      [494,"ビクティニ","Victini","幻",210,210,225],[495,"ツタージャ","Snivy","イッシュ",88,107,128],[496,"ジャノビー","Servine","イッシュ",122,152,155],[497,"ジャローダ","Serperior","御三家",161,204,181],
+      [498,"ポカブ","Tepig","イッシュ",115,85,163],[499,"チャオブー","Pignite","イッシュ",173,106,207],[500,"エンブオー","Emboar","御三家",235,127,242],
+      [501,"ミジュマル","Oshawott","イッシュ",117,85,146],[502,"フタチマル","Dewott","イッシュ",159,116,181],[503,"ダイケンキ","Samurott","御三家",212,157,216],[503,"ダイケンキ（ヒスイ）","Samurott Hisui","ヒスイ",218,152,207],
+      [504,"ミネズミ","Patrat","イッシュ",98,73,128],[505,"ミルホッグ","Watchog","イッシュ",165,139,155],
+      [506,"ヨーテリー","Lillipup","イッシュ",107,86,128],[507,"ハーデリア","Herdier","イッシュ",145,126,163],[508,"ムーランド","Stoutland","イッシュ",206,182,198],
+      [509,"チョロネコ","Purrloin","イッシュ",98,73,121],[510,"レパルダス","Liepard","イッシュ",187,106,162],
+      [511,"ヤナップ","Pansage","イッシュ",104,94,137],[512,"ヤナッキー","Simisage","イッシュ",206,133,181],
+      [513,"バオップ","Pansear","イッシュ",104,94,137],[514,"バオッキー","Simisear","イッシュ",206,133,181],
+      [515,"ヒヤップ","Panpour","イッシュ",104,94,137],[516,"ヒヤッキー","Simipour","イッシュ",206,133,181],
+      [517,"ムンナ","Munna","イッシュ",111,92,183],[518,"ムシャーナ","Musharna","イッシュ",183,166,253],
+      [519,"マメパト","Pidove","イッシュ",98,80,137],[520,"ハトーボー","Tranquill","イッシュ",144,107,158],[521,"ケンホロウ","Unfezant","イッシュ",226,146,190],
+      [522,"シママ","Blitzle","イッシュ",118,64,128],[523,"ゼブライカ","Zebstrika","イッシュ",211,136,181],
+      [524,"ダンゴロ","Roggenrola","イッシュ",121,110,146],[525,"ガントル","Boldore","イッシュ",174,143,172],[526,"ギガイアス","Gigalith","イッシュ",226,201,198],
+      [527,"コロモリ","Woobat","イッシュ",107,85,163],[528,"ココロモリ","Swoobat","イッシュ",161,119,167],
+      [529,"モグリュー","Drilbur","イッシュ",154,85,155],[530,"ドリュウズ","Excadrill","定番",255,129,242],
+      [531,"タブンネ","Audino","イッシュ",114,163,230],[531,"メガタブンネ","Mega Audino","メガ",147,237,230],
+      [532,"ドッコラー","Timburr","イッシュ",134,87,181],[533,"ドテッコツ","Gurdurr","イッシュ",180,134,198],[534,"ローブシン","Conkeldurr","定番",243,158,233],
+      [535,"オタマロ","Tympole","イッシュ",98,78,137],[536,"ガマガル","Palpitoad","イッシュ",128,109,181],[537,"ガマゲロゲ","Seismitoad","イッシュ",188,150,233],
+      [538,"ナゲキ","Throh","イッシュ",172,160,260],[539,"ダゲキ","Sawk","イッシュ",231,153,181],
+      [540,"クルミル","Sewaddle","イッシュ",96,124,128],[541,"クルマユ","Swadloon","イッシュ",115,162,146],[542,"ハハコモリ","Leavanny","イッシュ",205,165,181],
+      [543,"フシデ","Venipede","イッシュ",83,99,102],[544,"ホイーガ","Whirlipede","イッシュ",100,173,120],[545,"ペンドラー","Scolipede","イッシュ",203,175,155],
+      [546,"モンメン","Cottonee","イッシュ",71,111,120],[547,"エルフーン","Whimsicott","PvP",164,176,155],
+      [548,"チュリネ","Petilil","イッシュ",119,91,128],[549,"ドレディア","Lilligant","イッシュ",214,155,172],[549,"ドレディア（ヒスイ）","Lilligant Hisui","ヒスイ",214,154,172],
+      [550,"バスラオ","Basculin","イッシュ",189,129,172],
+      [551,"メグロコ","Sandile","イッシュ",132,69,137],[552,"ワルビル","Krokorok","イッシュ",155,90,155],[553,"ワルビアル","Krookodile","イッシュ",229,158,216],
+      [554,"ダルマッカ","Darumaka","イッシュ",153,86,172],[554,"ダルマッカ（ガラル）","Darumaka Galar","ガラル",153,86,172],[555,"ヒヒダルマ","Darmanitan","イッシュ",263,114,233],[555,"ヒヒダルマ（ガラル）","Darmanitan Galar","ガラル",263,114,233],
+      [556,"マラカッチ","Maractus","イッシュ",201,130,181],[557,"イシズマイ","Dwebble","イッシュ",118,128,137],[558,"イワパレス","Crustle","イッシュ",188,200,172],
+      [559,"ズルッグ","Scraggy","イッシュ",132,132,137],[560,"ズルズキン","Scrafty","PvP",163,222,163],[561,"シンボラー","Sigilyph","イッシュ",204,167,176],
+      [562,"デスマス","Yamask","イッシュ",95,141,116],[562,"デスマス（ガラル）","Yamask Galar","ガラル",95,141,116],[563,"デスカーン","Cofagrigus","PvP",163,237,151],
+      [564,"プロトーガ","Tirtouga","イッシュ",131,154,144],[565,"アバゴーラ","Carracosta","イッシュ",192,197,179],
+      [566,"アーケン","Archen","イッシュ",213,89,146],[567,"アーケオス","Archeops","イッシュ",292,139,181],
+      [568,"ヤブクロン","Trubbish","イッシュ",96,122,137],[569,"ダストダス","Garbodor","イッシュ",181,164,190],
+      [570,"ゾロア","Zorua","イッシュ",153,78,120],[570,"ゾロア（ヒスイ）","Zorua Hisui","ヒスイ",161,78,111],[571,"ゾロアーク","Zoroark","イッシュ",250,127,155],[571,"ゾロアーク（ヒスイ）","Zoroark Hisui","ヒスイ",261,128,146],
+      [572,"チラーミィ","Minccino","イッシュ",98,80,146],[573,"チラチーノ","Cinccino","イッシュ",198,130,181],
+      [574,"ゴチム","Gothita","イッシュ",98,112,128],[575,"ゴチミル","Gothorita","イッシュ",137,153,155],[576,"ゴチルゼル","Gothitelle","イッシュ",176,205,172],
+      [577,"ユニラン","Solosis","イッシュ",170,83,128],[578,"ダブラン","Duosion","イッシュ",208,103,163],[579,"ランクルス","Reuniclus","イッシュ",214,148,242],
+      [580,"コアルヒー","Ducklett","イッシュ",84,96,158],[581,"スワンナ","Swanna","イッシュ",182,132,181],
+      [582,"バニプッチ","Vanillite","イッシュ",118,106,113],[583,"バニリッチ","Vanillish","イッシュ",151,138,139],[584,"バイバニラ","Vanilluxe","イッシュ",218,184,174],
+      [585,"シキジカ","Deerling","イッシュ",115,100,155],[586,"メブキジカ","Sawsbuck","イッシュ",198,146,190],[587,"エモンガ","Emolga","PvP",158,127,146],
+      [588,"カブルモ","Karrablast","イッシュ",137,87,137],[589,"シュバルゴ","Escavalier","PvP",223,187,172],
+      [590,"タマゲタケ","Foongus","イッシュ",97,91,170],[591,"モロバレル","Amoonguss","イッシュ",155,139,249],
+      [592,"プルリル","Frillish","イッシュ",115,134,146],[593,"ブルンゲル","Jellicent","PvP",159,178,225],[594,"ママンボウ","Alomomola","PvP",138,131,330],
+      [595,"バチュル","Joltik","イッシュ",110,98,137],[596,"デンチュラ","Galvantula","PvP",201,128,172],
+      [597,"テッシード","Ferroseed","イッシュ",82,155,127],[598,"ナットレイ","Ferrothorn","PvP",158,223,179],
+      [599,"ギアル","Klink","イッシュ",98,121,120],[600,"ギギアル","Klang","イッシュ",150,174,155],[601,"ギギギアル","Klinklang","イッシュ",199,214,155],
+      [602,"シビシラス","Tynamo","イッシュ",100,72,111],[603,"シビビール","Eelektrik","イッシュ",156,130,163],[604,"シビルドン","Eelektross","イッシュ",217,152,198],
+      [605,"リグレー","Elgyem","イッシュ",148,100,146],[606,"オーベム","Beheeyem","イッシュ",221,163,181],
+      [607,"ヒトモシ","Litwick","イッシュ",108,98,137],[608,"ランプラー","Lampent","イッシュ",169,115,155],[609,"シャンデラ","Chandelure","イッシュ",271,182,155],[609,"メガシャンデラ","Mega Chandelure","メガ",335,227,155],
+      [610,"キバゴ","Axew","イッシュ",154,101,130],[611,"オノンド","Fraxure","イッシュ",212,123,165],[612,"オノノクス","Haxorus","イッシュ",284,172,183],
+      [613,"クマシュン","Cubchoo","イッシュ",128,74,146],[614,"ツンベアー","Beartic","イッシュ",233,152,216],[615,"フリージオ","Cryogonal","イッシュ",190,218,190],
+      [616,"チョボマキ","Shelmet","イッシュ",72,140,137],[617,"アギルダー","Accelgor","イッシュ",220,120,190],[618,"マッギョ","Stunfisk","PvP",144,171,240],[618,"マッギョ（ガラル）","Stunfisk Galar","PvP",144,171,240],
+      [619,"コジョフー","Mienfoo","イッシュ",160,98,128],[620,"コジョンド","Mienshao","イッシュ",258,127,163],[621,"クリムガン","Druddigon","イッシュ",213,170,184],
+      [622,"ゴビット","Golett","イッシュ",127,92,153],[623,"ゴルーグ","Golurk","イッシュ",222,154,205],
+      [624,"コマタナ","Pawniard","イッシュ",154,114,128],[625,"キリキザン","Bisharp","イッシュ",232,176,163],[626,"バッフロン","Bouffalant","イッシュ",195,182,216],
+      [627,"ワシボン","Rufflet","イッシュ",150,97,172],[628,"ウォーグル","Braviary","イッシュ",232,152,225],[628,"ウォーグル（ヒスイ）","Braviary Hisui","ヒスイ",213,137,242],
+      [629,"バルチャイ","Vullaby","イッシュ",105,139,172],[630,"バルジーナ","Mandibuzz","PvP",129,205,242],[631,"クイタラン","Heatmor","イッシュ",204,129,198],[632,"アイアント","Durant","イッシュ",217,188,151],
+      [633,"モノズ","Deino","イッシュ",116,93,141],[634,"ジヘッド","Zweilous","イッシュ",159,135,176],[635,"サザンドラ","Hydreigon","600族",256,188,211],[636,"メラルバ","Larvesta","イッシュ",156,107,146],[637,"ウルガモス","Volcarona","イッシュ",264,189,198],
+      [638,"コバルオン","Cobalion","伝説",192,229,209],[639,"テラキオン","Terrakion","伝説",260,192,209],[640,"ビリジオン","Virizion","伝説",192,229,209],
+      [641,"トルネロス（けしん）","Tornadus Incarnate","伝説",266,164,188],[641,"トルネロス（れいじゅう）","Tornadus Therian","伝説",238,189,188],[642,"ボルトロス（けしん）","Thundurus Incarnate","伝説",266,164,188],[642,"ボルトロス（れいじゅう）","Thundurus Therian","伝説",295,161,188],
+      [643,"レシラム","Reshiram","伝説",275,211,205],[644,"ゼクロム","Zekrom","伝説",275,211,205],[645,"ランドロス（けしん）","Landorus Incarnate","伝説",261,182,205],[645,"ランドロス（れいじゅう）","Landorus Therian","伝説",289,179,205],
+      [646,"キュレム","Kyurem","伝説",246,170,245],[646,"ブラックキュレム","Black Kyurem","伝説",310,183,245],[646,"ホワイトキュレム","White Kyurem","伝説",310,183,245],
+      [647,"ケルディオ（いつものすがた）","Keldeo Ordinary","幻",260,192,209],[648,"メロエッタ（ボイスフォルム）","Meloetta Aria","幻",250,225,225],[648,"メロエッタ（ステップフォルム）","Meloetta Pirouette","幻",269,188,225],[649,"ゲノセクト","Genesect","幻",252,199,174],
+
+      // 第6世代（カロス）
+      [650,"ハリマロン","Chespin","カロス",110,106,148],[651,"ハリボーグ","Quilladin","カロス",143,141,156],[652,"ブリガロン","Chesnaught","御三家",201,204,204],[652,"メガブリガロン","Mega Chesnaught","メガ",242,282,204],
+      [653,"フォッコ","Fennekin","カロス",116,102,120],[654,"テールナー","Braixen","カロス",171,130,153],[655,"マフォクシー","Delphox","御三家",230,189,181],[655,"メガマフォクシー","Mega Delphox","メガ",331,235,181],
+      [656,"ケロマツ","Froakie","カロス",122,84,121],[657,"ゲコガシラ","Frogadier","カロス",168,114,144],[658,"ゲッコウガ","Greninja","御三家",223,152,176],[658,"サトシゲッコウガ","Ash-Greninja","カロス",339,144,176],[658,"メガゲッコウガ","Mega Greninja","メガ",299,180,176],
+      [659,"ホルビー","Bunnelby","カロス",68,72,116],[660,"ホルード","Diggersby","PvP",112,155,198],
+      [661,"ヤヤコマ","Fletchling","カロス",95,80,120],[662,"ヒノヤコマ","Fletchinder","カロス",137,104,158],[663,"ファイアロー","Talonflame","PvP",176,154,186],
+      [664,"コフキムシ","Scatterbug","カロス",63,63,116],[665,"コフーライ","Spewpa","カロス",48,89,128],[666,"ビビヨン","Vivillon","カロス",176,103,190],
+      [667,"シシコ","Litleo","カロス",139,112,158],[668,"カエンジシ","Pyroar","カロス",221,149,200],
+      [669,"フラベベ","Flabebe","カロス",108,120,127],[670,"フラエッテ","Floette","カロス",136,151,144],[671,"フラージェス","Florges","カロス",212,242,186],
+      [672,"メェークル","Skiddo","カロス",115,96,165],[673,"ゴーゴート","Gogoat","カロス",196,146,265],
+      [674,"ヤンチャム","Pancham","カロス",145,107,167],[675,"ゴロンダ","Pangoro","カロス",226,146,216],[676,"トリミアン","Furfrou","カロス",164,167,181],
+      [677,"ニャスパー","Espurr","カロス",119,114,158],[678,"ニャオニクス","Meowstic","カロス",177,168,179],
+      [679,"ヒトツキ","Honedge","カロス",135,139,128],[680,"ニダンギル","Doublade","カロス",188,206,153],[681,"ギルガルド（シールド）","Aegislash Shield","カロス",97,291,155],[681,"ギルガルド（ブレード）","Aegislash Blade","カロス",291,97,155],
+      [682,"シュシュプ","Spritzee","カロス",110,113,186],[683,"フレフワン","Aromatisse","カロス",173,150,226],
+      [684,"ペロッパフ","Swirlix","カロス",110,119,158],[685,"ペロリーム","Slurpuff","カロス",168,163,193],
+      [686,"マーイーカ","Inkay","カロス",98,95,142],[687,"カラマネロ","Malamar","PvP",177,165,200],[687,"メガカラマネロ","Mega Malamar","メガ",208,222,200],
+      [688,"カメテテ","Binacle","カロス",96,120,123],[689,"ガメノデス","Barbaracle","カロス",206,204,176],
+      [690,"クズモー","Skrelp","カロス",109,109,137],[691,"ドラミドロ","Dragalge","PvP",177,207,163],
+      [692,"ウデッポウ","Clauncher","カロス",108,114,137],[693,"ブロスター","Clawitzer","カロス",221,171,174],
+      [694,"エリキテル","Helioptile","カロス",119,79,127],[695,"エレザード","Heliolisk","カロス",219,168,158],
+      [696,"チゴラス","Tyrunt","カロス",158,123,151],[697,"ガチゴラス","Tyrantrum","カロス",227,191,193],
+      [698,"アマルス","Amaura","カロス",124,109,184],[699,"アマルルガ","Aurorus","PvP",186,163,265],
+      [700,"ニンフィア","Sylveon","定番",203,205,216],[701,"ルチャブル","Hawlucha","カロス",195,153,186],[702,"デデンネ","Dedenne","PvP",164,134,167],[703,"メレシー","Carbink","PvP",95,285,137],
+      [704,"ヌメラ","Goomy","カロス",101,112,128],[705,"ヌメイル","Sliggoo","カロス",159,176,169],[706,"ヌメルゴン","Goodra","600族",220,242,207],[706,"ヌメルゴン（ヒスイ）","Goodra Hisui","ヒスイ",210,257,190],
+      [707,"クレッフィ","Klefki","カロス",160,179,149],[708,"ボクレー","Phantump","カロス",125,103,125],[709,"オーロット","Trevenant","PvP",201,154,198],
+      [710,"バケッチャ（ふつう）","Pumpkaboo Average","カロス",122,124,135],[711,"パンプジン（とくだい）","Gourgeist Super","カロス",175,185,200],
+      [712,"カチコール","Bergmite","カロス",117,120,146],[713,"クレベース","Avalugg","カロス",196,240,216],[713,"クレベース（ヒスイ）","Avalugg Hisui","ヒスイ",215,238,216],
+      [714,"オンバット","Noibat","カロス",83,73,120],[715,"オンバーン","Noivern","カロス",205,175,198],[716,"ゼルネアス","Xerneas","伝説",250,185,246],[717,"イベルタル","Yveltal","伝説",250,185,246],
+      [718,"ジガルデ（10%フォルム）","Zygarde 10%","伝説",205,173,144],[718,"ジガルデ（50%フォルム）","Zygarde 50%","伝説",203,232,239],[718,"ジガルデ（パーフェクト）","Zygarde Complete","伝説",184,207,389],
+      [719,"ディアンシー","Diancie","幻",190,285,137],[719,"メガディアンシー","Mega Diancie","メガ",342,235,137],[720,"フーパ（いましめられし）","Hoopa Confined","幻",261,187,173],[720,"フーパ（ときはなたれし）","Hoopa Unbound","幻",311,191,173],[721,"ボルケニオン","Volcanion","幻",252,216,190],
+
+      // 第7世代（アローラ）
+      [722,"モクロー","Rowlet","アローラ",105,99,169],[723,"フクスロー","Dartrix","アローラ",142,139,186],[724,"ジュナイパー","Decidueye","御三家",210,179,186],[724,"ジュナイパー（ヒスイ）","Decidueye Hisui","ヒスイ",213,174,204],
+      [725,"ニャビー","Litten","アローラ",115,85,128],[726,"ニャヒート","Torracat","アローラ",163,115,163],[727,"ガオガエン","Incineroar","御三家",214,175,216],
+      [728,"アシマリ","Popplio","アローラ",120,103,137],[729,"オシャマリ","Brionne","アローラ",168,145,155],[730,"アシレーヌ","Primarina","御三家",232,195,190],
+      [731,"ツツケラ","Pikipek","アローラ",136,59,111],[732,"ケララッパ","Trumbeak","アローラ",159,95,146],[733,"ドデカバシ","Toucannon","アローラ",222,146,190],
+      [734,"ヤングース","Yungoos","アローラ",122,56,134],[735,"デカグース","Gumshoos","アローラ",194,113,204],
+      [736,"アゴジムシ","Grubbin","アローラ",100,85,132],[737,"デンヂムシ","Charjabug","PvP",145,161,149],[738,"クワガノン","Vikavolt","アローラ",254,158,184],
+      [739,"マケンカニ","Crabrawler","アローラ",149,105,132],[740,"ケケンカニ","Crabominable","アローラ",231,138,219],[741,"オドリドリ","Oricorio","アローラ",196,145,181],
+      [742,"アブリー","Cutiefly","アローラ",110,77,120],[743,"アブリボン","Ribombee","アローラ",198,146,155],
+      [744,"イワンコ","Rockruff","アローラ",117,78,128],[745,"ルガルガン（まひる）","Lycanroc Midday","アローラ",231,140,181],[745,"ルガルガン（まよなか）","Lycanroc Midnight","アローラ",218,152,198],[745,"ルガルガン（たそがれ）","Lycanroc Dusk","アローラ",234,140,181],
+      [746,"ヨワシ（たんどく）","Wishiwashi Solo","アローラ",46,45,128],[746,"ヨワシ（むれた）","Wishiwashi School","アローラ",261,254,128],
+      [747,"ヒドイデ","Mareanie","アローラ",95,199,137],[748,"ドヒドイデ","Toxapex","PvP",114,273,137],
+      [749,"ドロバンコ","Mudbray","アローラ",175,121,172],[750,"バンバドロ","Mudsdale","アローラ",214,176,225],
+      [751,"シズクモ","Dewpider","アローラ",73,148,116],[752,"オニシズクモ","Araquanid","PvP",126,219,169],
+      [753,"カリキリ","Fomantis","アローラ",100,64,120],[754,"ラランテス","Lurantis","アローラ",203,169,172],
+      [755,"ネマシュ","Morelull","アローラ",115,117,120],[756,"マシェード","Shiinotic","アローラ",169,176,155],
+      [757,"ヤトウモリ","Salandit","アローラ",136,76,134],[758,"エンニュート","Salazzle","アローラ",228,130,169],
+      [759,"ヌイコグマ","Stufful","アローラ",136,90,172],[760,"キテルグマ","Bewear","アローラ",226,141,260],
+      [761,"アマカジ","Bounsweet","アローラ",55,69,123],[762,"アママイコ","Steenee","アローラ",74,92,141],[763,"アマージョ","Tsareena","アローラ",222,195,176],
+      [764,"キュワワー","Comfey","アローラ",165,215,139],[765,"ヤレユータン","Oranguru","アローラ",168,192,207],[766,"ナゲツケサル","Passimian","アローラ",222,160,225],
+      [767,"コソクムシ","Wimpod","アローラ",64,77,93],[768,"グソクムシャ","Golisopod","PvP",218,226,181],
+      [769,"スナバァ","Sandygast","アローラ",124,129,146],[770,"シロデスナ","Palossand","アローラ",178,178,198],
+      [771,"ナマコブシ","Pyukumuku","アローラ",60,252,146],[772,"タイプ：ヌル","Type: Null","アローラ",168,168,216],[773,"シルヴァディ","Silvally","アローラ",190,190,216],[774,"メテノ（りゅうせい）","Minior Meteor","アローラ",122,190,155],[774,"メテノ（コア）","Minior Core","アローラ",190,122,155],[775,"ネッコアラ","Komala","アローラ",216,165,163],
+      [776,"バクガメス","Turtonator","アローラ",165,215,155],[777,"トゲデマル","Togedemaru","PvP",190,145,163],[778,"ミミッキュ","Mimikyu","アローラ",177,199,146],[779,"ハギギシリ","Bruxish","アローラ",208,145,169],[780,"ジジーロン","Drampa","アローラ",236,169,186],[781,"ダダリン","Dhelmise","アローラ",233,179,172],
+      [782,"ジャラコ","Jangmo-o","アローラ",102,118,128],[783,"ジャランゴ","Hakamo-o","アローラ",144,167,146],[784,"ジャラランガ","Kommo-o","600族",222,240,181],
+      [785,"カプ・コケコ","Tapu Koko","伝説",250,181,172],[786,"カプ・テテフ","Tapu Lele","伝説",259,208,172],[787,"カプ・ブルル","Tapu Bulu","伝説",249,215,172],[788,"カプ・レヒレ","Tapu Fini","伝説",189,254,172],
+      [789,"コスモッグ","Cosmog","伝説",54,57,125],[790,"コスモウム","Cosmoem","伝説",54,242,125],[791,"ソルガレオ","Solgaleo","伝説",255,191,263],[792,"ルナアーラ","Lunala","伝説",255,191,263],
+      [793,"ウツロイド","Nihilego","UB",249,210,240],[794,"マッシブーン","Buzzwole","UB",236,196,216],[795,"フェローチェ","Pheromosa","UB",316,85,174],[796,"デンジュモク","Xurkitree","UB",330,144,195],
+      [797,"テッカグヤ","Celesteela","UB",207,199,219],[798,"カミツルギ","Kartana","UB",323,182,139],[799,"アクジキング","Guzzlord","UB",188,99,440],
+      [800,"ネクロズマ","Necrozma","伝説",251,195,219],[800,"ネクロズマ（たそがれのたてがみ）","Necrozma Dusk Mane","伝説",277,220,200],[800,"ネクロズマ（あかつきのつばさ）","Necrozma Dawn Wings","伝説",277,220,200],[800,"ウルトラネクロズマ","Ultra Necrozma","伝説",337,196,200],
+      [801,"マギアナ","Magearna","幻",241,226,190],[802,"マーシャドー","Marshadow","幻",265,190,207],[803,"ベベノム","Poipole","UB",145,133,167],[804,"アーゴヨン","Naganadel","UB",263,159,177],
+      [805,"ツンデツンデ","Stakataka","UB",213,298,156],[806,"ズガドーン","Blacephalon","UB",315,148,142],[807,"ゼラオラ","Zeraora","幻",265,172,204],[808,"メルタン","Meltan","幻",118,99,130],[809,"メルメタル","Melmetal","幻",226,190,264],
+
+      // 第8世代（ガラル・ヒスイ）
+      [810,"サルノリ","Grookey","ガラル",122,91,137],[811,"バチンキー","Thwackey","ガラル",163,129,172],[812,"ゴリランダー","Rillaboom","御三家",239,168,225],
+      [813,"ヒバニー","Scorbunny","ガラル",130,80,137],[814,"ラビフット","Raboot","ガラル",163,114,163],[815,"エースバーン","Cinderace","御三家",238,163,190],
+      [816,"メッソン","Sobble","ガラル",132,79,137],[817,"ジメレオン","Drizzile","ガラル",185,114,163],[818,"インテレオン","Inteleon","御三家",262,142,172],
+      [819,"ホシガリス","Skwovet","ガラル",95,82,172],[820,"ヨクバリス","Greedent","PvP",160,156,260],
+      [821,"ココガラ","Rookidee","ガラル",84,65,116],[822,"アオガラス","Corvisquire","ガラル",122,102,155],[823,"アーマーガア","Corviknight","PvP",163,192,221],
+      [824,"サッチムシ","Blipbug","ガラル",47,77,93],[825,"レドームシ","Dottler","ガラル",72,155,137],[826,"イオルブ","Orbeetle","ガラル",156,217,155],
+      [827,"クスネ","Nickit","ガラル",89,85,120],[828,"フォクスライ","Thievul","ガラル",173,169,172],
+      [829,"ヒメンカ","Gossifleur","ガラル",73,103,120],[830,"ワタシラガ","Eldegoss","ガラル",146,211,155],
+      [831,"ウールー","Wooloo","ガラル",75,96,123],[832,"バイウールー","Dubwool","PvP",159,198,176],
+      [833,"カムカメ","Chewtle","ガラル",116,89,137],[834,"カジリガメ","Drednaw","ガラル",213,167,207],
+      [835,"ワンパチ","Yamper","ガラル",86,93,153],[836,"パルスワン","Boltund","ガラル",179,126,170],
+      [837,"タンドン","Rolycoly","ガラル",74,84,102],[838,"トロッゴン","Carkol","ガラル",116,155,190],[839,"セキタンザン","Coalossal","ガラル",146,205,242],
+      [840,"カジッチュ","Applin","ガラル",75,130,120],[841,"アップリュー","Flapple","ガラル",214,144,172],[842,"タルップル","Appletun","ガラル",178,146,242],
+      [843,"スナヘビ","Silicobra","ガラル",102,130,141],[844,"サダイジャ","Sandaconda","ガラル",202,210,176],[845,"ウッウ","Cramorant","ガラル",168,160,172],
+      [846,"サシカマス","Arrokuda","ガラル",115,74,121],[847,"カマスジョー","Barraskewda","ガラル",253,120,156],
+      [848,"エレズン","Toxel","ガラル",98,67,120],[849,"ストリンダー","Toxtricity","ガラル",224,140,181],
+      [850,"ヤクデ","Sizzlipede","ガラル",116,85,137],[851,"マルヤクデ","Centiskorch","ガラル",220,158,225],
+      [852,"タタッコ","Clobbopus","ガラル",118,103,137],[853,"オトスパス","Grapploct","ガラル",211,164,190],
+      [854,"ヤバチャ","Sinistea","ガラル",134,88,120],[855,"ポットデス","Polteageist","ガラル",237,179,155],
+      [856,"ミブリム","Hatenna","ガラル",105,86,123],[857,"テブリム","Hattrem","ガラル",153,124,149],[858,"ブリムオン","Hatterene","ガラル",237,181,149],
+      [859,"ベロバー","Impidimp","ガラル",95,67,128],[860,"ギモー","Morgrem","ガラル",137,102,163],[861,"オーロンゲ","Grimmsnarl","ガラル",227,139,216],[862,"タチフサグマ","Obstagoon","PvP",180,194,212],
+      [863,"ニャイキング","Perrserker","ガラル",195,162,172],[864,"サニゴーン","Cursola","ガラル",271,182,155],[865,"ネギガナイト","Sirfetchd","ガラル",248,176,158],[866,"バリコオル","Mr. Rime","ガラル",212,179,190],[867,"デスバーン","Runerigus","PvP",163,237,151],
+      [868,"マホミル","Milcery","ガラル",92,107,128],[869,"マホイップ","Alcremie","ガラル",203,196,163],[870,"タイレーツ","Falinks","ガラル",193,170,163],[870,"メガタイレーツ","Mega Falinks","メガ",267,229,163],[871,"バチンウニ","Pincurchin","ガラル",177,164,134],
+      [872,"ユキハミ","Snom","ガラル",96,57,102],[873,"モスノウ","Frosmoth","ガラル",230,162,172],[874,"イシヘンジン","Stonjourner","ガラル",210,192,225],
+      [875,"コオリッポ（アイス）","Eiscue Ice","ガラル",149,214,181],[876,"イエッサン","Indeedee","ガラル",192,163,155],[877,"モルペコ","Morpeko","PvP",192,121,151],
+      [878,"ゾウドウ","Cufant","ガラル",140,86,176],[879,"ダイオウドウ","Copperajah","ガラル",226,127,263],
+      [880,"パッチラゴン","Dracozolt","ガラル",194,165,207],[881,"パッチルドン","Arctozolt","ガラル",177,168,207],[882,"ウオノラゴン","Dracovish","ガラル",177,186,207],[883,"ウオチルドン","Arctovish","ガラル",177,186,207],[884,"ジュラルドン","Duraludon","ガラル",239,168,172],
+      [885,"ドラメシヤ","Dreepy","ガラル",117,61,99],[886,"ドロンチ","Drakloak","ガラル",166,105,169],[887,"ドラパルト","Dragapult","600族",266,164,204],
+      [888,"ザシアン（れきせんのゆうしゃ）","Zacian Hero","伝説",254,236,192],[888,"ザシアン（けんのおう）","Zacian Crowned","伝説",332,240,192],
+      [889,"ザマゼンタ（れきせんのゆうしゃ）","Zamazenta Hero","伝説",254,236,192],[889,"ザマゼンタ（たてのおう）","Zamazenta Crowned","伝説",250,292,192],
+      [890,"ムゲンダイナ","Eternatus","伝説",278,192,268],[891,"ダクマ","Kubfu","伝説",164,113,155],[892,"ウーラオス（いちげきのかた）","Urshifu Single Strike","伝説",254,177,225],[892,"ウーラオス（れんげきのかた）","Urshifu Rapid Strike","伝説",254,177,225],
+      [893,"ザルード","Zarude","幻",242,215,233],[894,"レジエレキ","Regieleki","伝説",250,125,190],[895,"レジドラゴ","Regidrago","伝説",202,101,400],
+      [896,"ブリザポス","Glastrier","伝説",233,222,225],[897,"レイスポス","Spectrier","伝説",262,140,225],[898,"バドレックス","Calyrex","伝説",162,162,225],[898,"バドレックス（はくばじょう）","Calyrex Ice Rider","伝説",273,245,225],[898,"バドレックス（こくばじょう）","Calyrex Shadow Rider","伝説",324,188,225],
+      [899,"アヤシシ","Wyrdeer","ヒスイ",206,145,230],[900,"バサギリ","Kleavor","ヒスイ",253,174,172],[901,"ガチグマ","Ursaluna","ヒスイ",243,181,277],[901,"ガチグマ（アカツキ）","Ursaluna Bloodmoon","ヒスイ",247,190,247],
+      [902,"イダイトウ","Basculegion","ヒスイ",220,147,260],[903,"オオニューラ","Sneasler","ヒスイ",259,158,190],[904,"ハリーマン","Overqwil","ヒスイ",222,171,198],[905,"ラブトロス（けしん）","Enamorus Incarnate","伝説",281,162,179],[905,"ラブトロス（れいじゅう）","Enamorus Therian","伝説",250,201,179],
+
+      // 第9世代（パルデア）
+      [906,"ニャオハ","Sprigatito","パルデア",116,99,120],[907,"ニャローテ","Floragato","パルデア",155,134,156],[908,"マスカーニャ","Meowscarada","御三家",233,153,183],
+      [909,"ホゲータ","Fuecoco","パルデア",112,96,167],[910,"アチゲータ","Crocalor","パルデア",162,135,191],[911,"ラウドボーン","Skeledirge","御三家",207,178,232],
+      [912,"クワッス","Quaxly","パルデア",120,86,146],[913,"ウェルカモ","Quaxwell","パルデア",164,122,172],[914,"ウェーニバル","Quaquaval","御三家",236,159,198],
+      [915,"グルトン","Lechonk","パルデア",80,73,144],[916,"パフュートン","Oinkologne","パルデア",185,152,242],
+      [917,"タマンチュラ","Tarountula","パルデア",73,75,111],[918,"ワナイダー","Spidops","パルデア",145,163,155],
+      [919,"マメバッタ","Nymble","パルデア",83,56,107],[920,"エクスレッグ","Lokix","パルデア",199,144,174],
+      [921,"パモ","Pawmi","パルデア",91,48,128],[922,"パモット","Pawmo","パルデア",144,86,155],[923,"パーモット","Pawmot","パルデア",232,141,172],
+      [924,"ワッカネズミ","Tandemaus","パルデア",96,86,137],[925,"イッカネズミ","Maushold","パルデア",151,144,179],
+      [926,"パピモッチ","Fidough","パルデア",99,124,114],[927,"バウッツェル","Dachsbun","パルデア",159,210,149],
+      [928,"ミニーブ","Smoliv","パルデア",103,95,121],[929,"オリーニョ","Dolliv","パルデア",142,134,141],[930,"オリーヴァ","Arboliva","パルデア",221,187,186],[931,"イキリンコ","Squawkabilly","パルデア",179,116,193],
+      [932,"コジオ","Nacli","パルデア",94,123,146],[933,"ジオヅム","Naclstack","パルデア",110,164,155],[934,"キョジオーン","Garganacl","パルデア",180,209,225],
+      [935,"カルボウ","Charcadet","パルデア",95,95,120],[936,"グレンアルマ","Armarouge","パルデア",234,189,198],[937,"ソウブレイズ","Ceruledge","パルデア",239,189,181],
+      [938,"ズピカ","Tadbulb","パルデア",112,73,156],[939,"ハラバリー","Bellibolt","パルデア",192,161,240],
+      [940,"カイデン","Wattrel","パルデア",126,75,120],[941,"タイカイデン","Kilowattrel","パルデア",214,124,172],
+      [942,"オラチフ","Maschiff","パルデア",117,84,155],[943,"マフィティフ","Mabosstiff","パルデア",217,156,190],
+      [944,"シルシュルー","Shroodle","パルデア",102,77,120],[945,"タギングル","Grafaiai","パルデア",196,144,160],
+      [946,"アノクサ","Bramblin","パルデア",123,77,120],[947,"アノホラグサ","Brambleghast","パルデア",218,139,146],
+      [948,"ノノクラゲ","Toedscool","パルデア",85,125,120],[949,"リククラゲ","Toedscruel","パルデア",154,193,190],[950,"ガケガニ","Klawf","パルデア",189,182,172],
+      [951,"カプサイジ","Capsakid","パルデア",112,73,137],[952,"スコヴィラン","Scovillain","パルデア",207,129,163],
+      [953,"シガロコ","Rellor","パルデア",86,93,121],[954,"ベラカス","Rabsca","パルデア",205,175,181],
+      [955,"ヒラヒナ","Flittle","パルデア",107,68,102],[956,"クエスパトラ","Espathra","パルデア",205,121,216],
+      [957,"カヌチャン","Tinkatink","パルデア",85,107,137],[958,"ナカヌチャン","Tinkatuff","パルデア",124,151,163],[959,"デカヌチャン","Tinkaton","パルデア",155,196,198],
+      [960,"ウミディグダ","Wiglett","パルデア",98,51,67],[961,"ウミトリオ","Wugtrio","パルデア",201,116,111],[962,"オトシドリ","Bombirdier","パルデア",198,162,172],
+      [963,"ナミイルカ","Finizen","パルデア",84,74,172],[964,"イルカマン（ナイーブ）","Palafin Zero","パルデア",135,116,225],[964,"イルカマン（マイティ）","Palafin Hero","パルデア",307,177,225],
+      [965,"ブロロン","Varoom","パルデア",129,113,128],[966,"ブロロローム","Revavroom","パルデア",223,169,190],[967,"モトトカゲ","Cyclizar","パルデア",187,129,172],[968,"ミミズズ","Orthworm","パルデア",155,213,172],
+      [969,"キラーメ","Glimmet","パルデア",178,105,134],[970,"キラフロル","Glimmora","パルデア",242,171,195],
+      [971,"ボチ","Greavard","パルデア",106,101,137],[972,"ハカドッグ","Houndstone","パルデア",194,178,176],[973,"カラミンゴ","Flamigo","パルデア",221,145,193],
+      [974,"アルクジラ","Cetoddle","パルデア",124,84,239],[975,"ハルクジラ","Cetitan","パルデア",208,113,347],[976,"ミガルーサ","Veluza","パルデア",207,139,207],[977,"ヘイラッシャ","Dondozo","パルデア",184,187,312],[978,"シャリタツ","Tatsugiri","パルデア",219,165,169],
+      [979,"コノヨザル","Annihilape","定番",220,178,242],[980,"ドオー","Clodsire","PvP",127,151,277],[981,"リキキリン","Farigiraf","パルデア",207,144,260],[982,"ノココッチ","Dudunsparce","パルデア",185,144,268],[983,"ドドゲザン","Kingambit","パルデア",238,203,225],
+      [984,"イダイナキバ","Great Tusk","パラドックス",241,203,251],[985,"サケブシッポ","Scream Tail","パラドックス",131,205,251],[986,"アラブルタケ","Brute Bonnet","パラドックス",225,183,244],[987,"ハバタクカミ","Flutter Mane","パラドックス",260,213,146],
+      [988,"チヲハウハネ","Slither Wing","パラドックス",245,172,198],[989,"スナノケガワ","Sandy Shocks","パラドックス",231,182,198],[990,"テツノワダチ","Iron Treads","パラドックス",218,203,207],[991,"テツノツツミ","Iron Bundle","パラドックス",250,178,148],
+      [992,"テツノカイナ","Iron Hands","パラドックス",244,182,319],[993,"テツノコウベ","Iron Jugulis","パラドックス",236,169,214],[994,"テツノドクガ","Iron Moth","パラドックス",266,193,190],[995,"テツノイバラ","Iron Thorns","パラドックス",246,195,225],
+      [996,"セビエ","Frigibax","パルデア",133,86,163],[997,"セゴール","Arctibax","パルデア",179,137,207],[998,"セグレイブ","Baxcalibur","600族",254,168,251],
+      [999,"コレクレー","Gimmighoul","パルデア",134,127,128],[1000,"サーフゴー","Gholdengo","パルデア",252,190,202],
+      [1001,"チオンジェン","Wo-Chien","伝説",178,244,198],[1002,"パオジアン","Chien-Pao","伝説",257,153,190],[1003,"ディンルー","Ting-Lu","伝説",191,207,321],[1004,"イーユイ","Chi-Yu","伝説",269,205,146],
+      [1005,"トドロクツキ","Roaring Moon","パラドックス",273,174,233],[1006,"テツノブジン","Iron Valiant","パラドックス",263,189,179],[1007,"コライドン","Koraidon","伝説",263,223,205],[1008,"ミライドン","Miraidon","伝説",263,223,205],
+      [1009,"ウネルミナモ","Walking Wake","パラドックス",243,193,223],[1010,"テツノイサハ","Iron Leaves","パラドックス",249,198,207],
+      [1011,"カミッチュ","Dipplin","パルデア",177,196,190],[1012,"チャデス","Poltchageist","パルデア",133,103,120],[1013,"ヤバソチャ","Sinistcha","パルデア",217,181,174],
+      [1014,"イイネイヌ","Okidogi","伝説",232,193,204],[1015,"マシマシラ","Munkidori","伝説",232,175,204],[1016,"キチキギス","Fezandipiti","伝説",188,215,204],[1017,"オーガポン","Ogerpon","伝説",241,197,190],
+      [1018,"ブリジュラス","Archaludon","パルデア",242,195,207],[1019,"カミツオロチ","Hydrapple","パルデア",217,196,235],[1020,"ウガツホムラ","Gouging Fire","パラドックス",221,218,233],[1021,"タケルライコ","Raging Bolt","パラドックス",248,181,268],
+      [1022,"テツノイワオ","Iron Boulder","パラドックス",233,210,207],[1023,"テツノカシラ","Iron Crown","パラドックス",232,202,207],[1024,"テラパゴス（テラスタル）","Terapagos Terastal","伝説",196,214,216],[1025,"モモワロウ","Pecharunt","幻",192,282,204]
+    ];
+
+    const normalizeStr = s => s.trim().toLowerCase().replace(/[\u30a1-\u30f6]/g, c => String.fromCharCode(c.charCodeAt(0) - 0x60));
+    const POKEMON_DATA = RAW_POKEMON.map(([dex, name, enName, category, atk, def, sta]) => ({
+      dex,
+      dexStr: `No.${String(dex).padStart(4, '0')}`,
+      name,
+      enName,
+      category,
+      atk,
+      def,
+      sta,
+      norm: normalizeStr(`${name} ${enName}`),
+      isEternatus: dex === 890
+    }));
+
+    // =========================================================================
+    // 4. CP・実数値・PvP（4,096通りSCP順位：リトル・スーパー・ハイパー・マスター）計算
+    // =========================================================================
+    const calculateCP = (ba, bd, bs, ia, id, is, pl) => {
+      const c = getCpm(pl);
+      return Math.max(10, Math.floor(((ba + ia) * Math.sqrt(bd + id) * Math.sqrt(bs + is) * c * c) / 10));
+    };
+
+    const calculateRealStats = (ba, bd, bs, ia, id, is, pl) => {
+      const c = getCpm(pl);
+      return {
+        atk: (ba + ia) * c,
+        def: (bd + id) * c,
+        hp: Math.max(10, Math.floor((bs + is) * c))
+      };
+    };
+
+    function calculatePvpRank(ba, bd, bs, ia, id, is, cpCap, maxPl = 50.0) {
+      const list = [];
+      let myScp = 0, myBestPl = 1.0, myBestCp = 10;
+      for (let a = 0; a <= 15; a++) {
+        for (let d = 0; d <= 15; d++) {
+          for (let s = 0; s <= 15; s++) {
+            let bPl = 1.0, bCp = calculateCP(ba, bd, bs, a, d, s, 1.0);
+            if (cpCap === Infinity) {
+              bPl = maxPl;
+              bCp = calculateCP(ba, bd, bs, a, d, s, maxPl);
+            } else {
+              for (const pl of ALL_LEVELS) {
+                if (pl > maxPl) break;
+                const cp = calculateCP(ba, bd, bs, a, d, s, pl);
+                if (cp <= cpCap) { bPl = pl; bCp = cp; } else break;
+              }
+            }
+            const st = calculateRealStats(ba, bd, bs, a, d, s, bPl);
+            const scp = Math.pow(st.atk * st.def * st.hp, 2 / 3);
+            list.push(scp);
+            if (a === ia && d === id && s === is) { myScp = scp; myBestPl = bPl; myBestCp = bCp; }
+          }
+        }
+      }
+      list.sort((x, y) => y - x);
+      const rank = list.findIndex(v => v <= myScp + 1e-9) + 1;
+      const pct = list[0] > 0 ? ((myScp / list[0]) * 100).toFixed(1) : '100.0';
+      return { rank, pct, bestPl: myBestPl, bestCp: myBestCp };
+    }
+
+    function getLevelOriginHint(pl, isEternatus) {
+      if (isEternatus && pl === 15.0) return "GOパス報酬捕獲時（ムゲンダイナ初期PL）";
+      const map = {
+        15: "大発見・リサーチ捕獲時",
+        20: "レイド・タマゴ・GBL捕獲時",
+        25: "天候ブーストレイド・リトレーン直後",
+        30: "野生捕獲の通常上限",
+        35: "天候ブースト野生の最大上限",
+        40: "通常アメ強化上限",
+        50: "フル強化完了",
+        51: "最高の相棒ブースト適用中"
+      };
+      return map[pl] || (Number.isInteger(pl) && pl <= 35 ? "野生出現レベルの可能性あり" : "強化済みの個体");
+    }
+
+    // =========================================================================
+    // 5. DOM＆状態管理（履歴機能なし・お気に入り機能のみ）
+    // =========================================================================
+    const $ = id => document.getElementById(id);
+    const defaultMewtwo = POKEMON_DATA.find(p => p.name === 'ミュウツー');
+    const LS_KEY = 'pogo_pl_sim_favs_v5';
+    const loadFavs = () => { try { return JSON.parse(localStorage.getItem(LS_KEY)) || null; } catch { return null; } };
+
+    const state = {
+      mode: 'list',
+      selectedPokemon: defaultMewtwo,
+      customStats: { atk: 200, def: 200, sta: 200 },
+      ivAtk: 15,
+      ivDef: 15,
+      ivSta: 15,
+      cp: 2387,
+      integerOnly: false,
+      stardustFilter: 'all',
+      activeStartPl: 20.0,
+      targetMeasurePl: 40.0,
+      costType: 'normal',
+      tableOpen: false,
+      budgetOpen: false,
+      pvpMaxPl: 50.0,
+      favorites: loadFavs() || ['ミュウツー', 'メガダークライ', 'ムゲンダイナ', 'ドオー', 'デカヌチャン']
+    };
+    const saveFavs = () => { try { localStorage.setItem(LS_KEY, JSON.stringify(state.favorites)); } catch {} };
+
+    let toastTimer = null;
+    function showToast(msg) {
+      $('toastText').textContent = msg;
+      $('toastBanner').classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => $('toastBanner').classList.add('hidden'), 2500);
+    }
+
+    // ほしのすなフィルタ初期化
+    (() => {
+      const ranges = [
+        [200,"1.0〜3.0"],[400,"3.5〜5.0"],[600,"5.5〜7.0"],[800,"7.5〜9.0"],[1000,"9.5〜11.0"],
+        [1300,"11.5〜13.0"],[1600,"13.5〜15.0"],[1900,"15.5〜17.0"],[2200,"17.5〜19.0"],[2500,"19.5〜21.0"],
+        [3000,"21.5〜23.0"],[3500,"23.5〜25.0"],[4000,"25.5〜27.0"],[4500,"27.5〜29.0"],[5000,"29.5〜31.0"],
+        [6000,"31.5〜33.0"],[7000,"33.5〜35.0"],[8000,"35.5〜37.0"],[9000,"37.5〜39.0"],[10000,"39.5〜41.0"],
+        [11000,"41.5〜43.0"],[12000,"43.5〜45.0"],[13000,"45.5〜47.0"],[14000,"47.5〜49.5"]
+      ];
+      $('stardustFilter').innerHTML = `<option value="all">指定なし（すべてのPLを表示）</option>` +
+        ranges.map(([d, r]) => `<option value="${d}">${d.toLocaleString()}（PL ${r}）</option>`).join('');
+    })();
+
+    // =========================================================================
+    // 6. UI描画関数群
+    // =========================================================================
+    function renderIvGauges() {
+      const rows = [['ivAtk', '攻撃', state.ivAtk], ['ivDef', '防御', state.ivDef], ['ivSta', 'HP', state.ivSta]];
+      $('ivGaugeContainer').innerHTML = rows.map(([key, label, val]) => {
+        const isMax = val === 15;
+        const blocksHtml = [[1,2,3,4,5],[6,7,8,9,10],[11,12,13,14,15]].map(grp =>
+          `<div class="flex flex-1">${grp.map((n, i) => {
+            const rnd = i === 0 ? 'rounded-l-full' : i === 4 ? 'rounded-r-full' : '';
+            const brd = i < 4 ? 'border-r border-white/60' : '';
+            const col = n <= val ? (isMax ? 'bg-amber-500 text-white' : 'bg-rose-500 text-white') : 'bg-slate-200/80 text-slate-500 hover:bg-slate-300/80';
+            return `<button type="button" data-iv-key="${key}" data-iv-val="${n}" class="iv-seg-btn flex-1 h-7 text-xs font-extrabold ${rnd} ${brd} ${col}">${n}</button>`;
+          }).join('')}</div>`
+        ).join('');
+        return `<div>
+          <div class="flex items-center justify-between mb-1.5">
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-extrabold text-slate-700">${label}</span>
+              <span class="text-xs font-black px-2 py-0.5 rounded ${isMax ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-800'}">${val}</span>
+            </div>
+            <div class="flex items-center gap-1">
+              <button type="button" data-iv-delta-key="${key}" data-iv-delta="-1" class="iv-delta-btn w-6 h-6 rounded bg-slate-100 hover:bg-slate-200 text-xs font-extrabold text-slate-700">-</button>
+              <button type="button" data-iv-delta-key="${key}" data-iv-delta="1" class="iv-delta-btn w-6 h-6 rounded bg-slate-100 hover:bg-slate-200 text-xs font-extrabold text-slate-700">+</button>
+              <button type="button" data-iv-key="${key}" data-iv-val="0" class="iv-seg-btn text-[10px] font-bold px-2 h-6 rounded border ml-1 ${val === 0 ? 'bg-slate-800 text-white border-slate-800' : 'bg-slate-50 text-slate-500 border-slate-200'}">0</button>
+            </div>
+          </div>
+          <div class="flex items-center gap-1.5">${blocksHtml}</div>
+        </div>`;
+      }).join('');
+    }
+
+    function renderQuickChips() {
+      if (state.favorites.length === 0) {
+        $('quickChipContainer').innerHTML = `<span class="text-slate-400 font-semibold">お気に入り: なし（☆タップで登録）</span>`;
+        return;
+      }
+      const favHtml = state.favorites.map(n => `<button type="button" data-quick-name="${n}" class="quick-poke-btn px-2 py-0.5 rounded-md bg-amber-50 hover:bg-amber-100 text-amber-800 font-bold border border-amber-200">★${n}</button>`).join('');
+      $('quickChipContainer').innerHTML = `<span class="text-slate-400 font-semibold">お気に入り:</span>${favHtml}`;
+    }
+
+    function renderDropdown(q) {
+      const norm = normalizeStr(q);
+      const numMatch = norm.replace(/^0+/, '');
+      const list = norm === ''
+        ? POKEMON_DATA.slice(0, 80)
+        : POKEMON_DATA.filter(p => p.norm.includes(norm) || String(p.dex) === numMatch || p.dexStr.toLowerCase().includes(norm)).slice(0, 100);
+      $('pokemonDropdown').innerHTML = list.length === 0
+        ? `<div class="p-3 text-xs text-slate-500 text-center">該当なし。「種族値直接」タブから計算できます。</div>`
+        : list.map(p => `<button type="button" data-pokemon-name="${p.name}" class="dropdown-item w-full text-left px-3 py-2 flex items-center justify-between hover:bg-sky-50 ${p.name === state.selectedPokemon.name ? 'bg-sky-50/80' : ''}">
+            <div class="truncate pr-2"><span class="text-[10px] font-mono text-slate-400 mr-1.5">${p.dexStr}</span><span class="text-xs sm:text-sm font-bold text-slate-800">${p.name}</span><span class="ml-1.5 text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 font-semibold">${p.category}</span></div>
+            <span class="text-[10px] font-mono text-slate-500 shrink-0">A:${p.atk} D:${p.def} H:${p.sta}</span>
+          </button>`).join('');
+      $('pokemonDropdown').classList.remove('hidden');
+    }
+
+    function getActiveBaseStats() {
+      return state.mode === 'list'
+        ? { ...state.selectedPokemon }
+        : { name: 'カスタムポケモン', atk: Math.max(1, +state.customStats.atk || 1), def: Math.max(1, +state.customStats.def || 1), sta: Math.max(1, +state.customStats.sta || 1), isEternatus: false };
+    }
+
+    function updateAll() {
+      const base = getActiveBaseStats();
+      const { ivAtk, ivDef, ivSta, cp, integerOnly, stardustFilter } = state;
+
+      renderIvGauges();
+      renderQuickChips();
+      const ivSum = ivAtk + ivDef + ivSta;
+      $('ivSumBadge').textContent = ivSum;
+      $('ivPercentBadge').textContent = `${((ivSum / 45) * 100).toFixed(1)}%`;
+
+      const p = state.selectedPokemon;
+      $('selectedPokemonDex').textContent = p.dexStr;
+      $('selectedPokemonName').textContent = p.name;
+      $('selectedPokemonCategory').textContent = p.category;
+      $('toggleFavBtn').textContent = state.favorites.includes(p.name) ? '★' : '☆';
+      $('baseStatsBoxes').innerHTML = [['攻撃', p.atk], ['防御', p.def], ['HP', p.sta]].map(([l, v]) =>
+        `<div class="px-2 py-1 rounded-lg bg-white border border-slate-200 text-center min-w-[46px]"><span class="text-[10px] text-slate-400 block">${l}</span><span class="font-extrabold text-slate-800">${v}</span></div>`
+      ).join('');
+
+      const allTable = ALL_LEVELS.map(pl => ({
+        pl,
+        cp: calculateCP(base.atk, base.def, base.sta, ivAtk, ivDef, ivSta, pl),
+        normalNextCost: getSingleUpgradeCost(pl, base.isEternatus, 'normal'),
+        activeNextCost: getSingleUpgradeCost(pl, base.isEternatus, state.costType)
+      }));
+
+      let matches = allTable.filter(r => r.cp === cp);
+      if (integerOnly) matches = matches.filter(r => Number.isInteger(r.pl));
+      if (stardustFilter !== 'all') matches = matches.filter(r => r.normalNextCost.stardust === +stardustFilter);
+      if (matches.length > 0 && !matches.some(m => m.pl === state.activeStartPl)) state.activeStartPl = matches[0].pl;
+
+      renderResultCard(base, matches, allTable);
+      updatePvpRanks(base);
+      updatePowerUpMeasure(base, allTable);
+
+      try {
+        const url = new URL(window.location.href);
+        if (state.mode === 'list') url.searchParams.set('p', p.name);
+        url.searchParams.set('iv', `${ivAtk}-${ivDef}-${ivSta}`);
+        url.searchParams.set('cp', cp);
+        window.history.replaceState({}, '', url.toString());
+      } catch {}
+    }
+
+    function renderResultCard(base, matches, allTable) {
+      if (!state.cp || state.cp < 10) {
+        $('resultContainer').innerHTML = `<div class="p-6 text-center text-sm font-bold text-slate-600">10以上のCPを入力してください</div>`;
+        return;
+      }
+      if (matches.length > 0) {
+        const multi = matches.length > 1;
+        const cards = matches.map(m => {
+          const st = calculateRealStats(base.atk, base.def, base.sta, state.ivAtk, state.ivDef, state.ivSta, m.pl);
+          const isBase = m.pl === state.activeStartPl;
+          const nc = m.activeNextCost;
+          const nextTxt = m.pl < 50
+            ? `ほしのすな ${nc.stardust.toLocaleString()} / ${nc.candy > 0 ? `アメ ${nc.candy.toLocaleString()}個` : `アメXL ${nc.candyXl.toLocaleString()}個`}`
+            : '強化上限到達';
+          return `<div class="p-4 rounded-xl border ${isBase ? 'bg-sky-50/50 border-sky-500 ring-1 ring-sky-500/30' : 'bg-slate-50 border-slate-200'} space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <span class="text-[11px] font-bold text-sky-700 block">特定されたポケモンレベル</span>
+                <div class="text-2xl sm:text-3xl font-black text-slate-900">${m.pl === 51 ? 'PL 51.0（最高の相棒）' : `PL ${m.pl.toFixed(1)}`}</div>
+              </div>
+              <div class="flex items-center gap-2">
+                ${multi ? `<button type="button" data-select-start-pl="${m.pl}" class="select-start-pl-btn text-xs font-bold px-2.5 py-1.5 rounded-lg ${isBase ? 'bg-slate-900 text-white' : 'bg-white border border-slate-300 text-slate-700 hover:bg-slate-100'}">${isBase ? '強化起点に設定中' : '強化起点にする'}</button>` : ''}
+                <span class="text-xs font-extrabold px-2.5 py-1 rounded-full bg-slate-900 text-sky-300">CP ${m.cp.toLocaleString()}</span>
+              </div>
+            </div>
+            <div class="flex flex-wrap gap-1.5 text-xs">
+              <span class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 font-semibold text-slate-700">次の強化: ${nextTxt}</span>
+              <span class="px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 font-semibold text-emerald-800">${getLevelOriginHint(m.pl, base.isEternatus)}</span>
+            </div>
+            <div class="grid grid-cols-3 gap-2">
+              ${[['攻撃実数値', st.atk.toFixed(1), 'text-slate-900'], ['防御実数値', st.def.toFixed(1), 'text-slate-900'], ['HP実数値', st.hp, 'text-rose-600']].map(([l, v, c]) =>
+                `<div class="bg-white p-2.5 rounded-xl border border-slate-200/80 text-center"><span class="text-[10px] font-semibold text-slate-400 block">${l}</span><span class="text-sm sm:text-base font-extrabold ${c}">${v}</span></div>`
+              ).join('')}
+            </div>
+          </div>`;
+        }).join('');
+        $('resultContainer').innerHTML = `
+          <div class="${multi ? 'bg-gradient-to-r from-amber-600 to-orange-600' : 'bg-gradient-to-r from-slate-900 to-sky-900'} px-5 py-3 text-white flex items-center justify-between">
+            <span class="font-bold text-sm sm:text-base">${multi ? `レベル候補が ${matches.length}件 見つかりました` : 'ポケモンレベル（PL）を特定しました'}</span>
+            <span class="text-xs font-bold bg-white/15 px-2.5 py-0.5 rounded-full">${base.name} (${state.ivAtk}/${state.ivDef}/${state.ivSta})</span>
+          </div>
+          <div class="p-4 sm:p-5 space-y-3">${cards}</div>`;
+      } else {
+        let low = null, high = null;
+        for (const r of allTable) { if (r.cp < state.cp) low = r; if (r.cp > state.cp && !high) high = r; }
+        $('resultContainer').innerHTML = `
+          <div class="bg-rose-600 px-5 py-3 text-white font-bold text-sm">一致するPLが見つかりませんでした（最も近いPLとCPを提示）</div>
+          <div class="p-4 text-xs text-slate-600 space-y-2">
+            <p><strong>${base.name}</strong>（${state.ivAtk}/${state.ivDef}/${state.ivSta}）のCP範囲は <strong>CP ${allTable[0].cp.toLocaleString()} 〜 ${allTable.at(-1).cp.toLocaleString()}</strong> です。</p>
+            <div class="grid grid-cols-2 gap-2">
+              ${low ? `<div class="bg-slate-50 p-2.5 rounded-xl border flex justify-between"><span>直前: PL ${low.pl.toFixed(1)}</span><strong class="text-sky-700">CP ${low.cp.toLocaleString()}</strong></div>` : ''}
+              ${high ? `<div class="bg-slate-50 p-2.5 rounded-xl border flex justify-between"><span>直後: PL ${high.pl.toFixed(1)}</span><strong class="text-sky-700">CP ${high.cp.toLocaleString()}</strong></div>` : ''}
+            </div>
+          </div>`;
+      }
+    }
+
+    function updatePowerUpMeasure(base, allTable) {
+      const startPl = state.activeStartPl, targetPl = state.targetMeasurePl;
+      $('measureSlider').value = targetPl;
+      $('measureTargetPlBadge').textContent = targetPl === 51 ? 'PL 51.0 (相棒)' : `PL ${targetPl.toFixed(1)}`;
+
+      const sCp = calculateCP(base.atk, base.def, base.sta, state.ivAtk, state.ivDef, state.ivSta, startPl);
+      const tCp = calculateCP(base.atk, base.def, base.sta, state.ivAtk, state.ivDef, state.ivSta, targetPl);
+      const diff = tCp - sCp;
+      state._lastTargetCp = tCp;
+
+      $('measureStartLabel').textContent = `PL ${startPl.toFixed(1)} (CP ${sCp.toLocaleString()})`;
+      $('measureFromCp').textContent = sCp.toLocaleString();
+      $('measureToCp').textContent = tCp.toLocaleString();
+      $('measureDiffCp').textContent = diff === 0 ? '(±0)' : `(${diff > 0 ? '+' : ''}${diff.toLocaleString()})`;
+      $('measureDiffCp').className = `text-xs font-extrabold ${diff > 0 ? 'text-emerald-600' : diff < 0 ? 'text-rose-500' : 'text-slate-400'}`;
+
+      const sSt = calculateRealStats(base.atk, base.def, base.sta, state.ivAtk, state.ivDef, state.ivSta, startPl);
+      const tSt = calculateRealStats(base.atk, base.def, base.sta, state.ivAtk, state.ivDef, state.ivSta, targetPl);
+      $('diffAtk').textContent = `${tSt.atk - sSt.atk >= 0 ? '+' : ''}${(tSt.atk - sSt.atk).toFixed(1)}`;
+      $('diffDef').textContent = `${tSt.def - sSt.def >= 0 ? '+' : ''}${(tSt.def - sSt.def).toFixed(1)}`;
+      $('diffHp').textContent = `${tSt.hp - sSt.hp >= 0 ? '+' : ''}${tSt.hp - sSt.hp}`;
+
+      $('eternatusBadge').classList.toggle('hidden', !base.isEternatus);
+      document.querySelectorAll('.cost-type-btn').forEach(btn => {
+        const type = btn.dataset.costType;
+        btn.disabled = base.isEternatus && type !== 'normal';
+        const act = base.isEternatus ? type === 'normal' : type === state.costType;
+        btn.className = `cost-type-btn px-2 py-1 rounded-md transition ${act ? 'bg-sky-500 text-slate-950' : btn.disabled ? 'text-slate-500 opacity-40 cursor-not-allowed' : 'text-slate-300 hover:text-white'}`;
+      });
+
+      const cost = calculateCumulativeCost(startPl, targetPl, base.isEternatus, state.costType);
+      $('measurePowerUpCount').textContent = `${cost.steps} 回`;
+      $('totalStardustVal').textContent = cost.stardust.toLocaleString();
+      $('totalCandyVal').textContent = `${cost.candy.toLocaleString()} 個`;
+      $('totalCandyXlVal').textContent = `${cost.candyXl.toLocaleString()} 個`;
+      $('costDirectionNote').textContent = targetPl < startPl
+        ? '※ 目標PLが現在PL未満のためコスト0'
+        : targetPl === 51
+          ? '※ PL50→51は相棒ブーストのため消費なし'
+          : `PL ${startPl.toFixed(1)} → PL ${targetPl.toFixed(1)}`;
+
+      // 手持ちリソース限界PL計算＆不足分表示
+      const bDust = +$('ownedDust').value || 0, bCandy = +$('ownedCandy').value || 0, bXl = +$('ownedXl').value || 0;
+      let maxAffordablePl = startPl;
+      for (const pl of ALL_LEVELS) {
+        if (pl <= startPl || pl > 50.0) continue;
+        const c = calculateCumulativeCost(startPl, pl, base.isEternatus, state.costType);
+        if (c.stardust <= bDust && c.candy <= bCandy && c.candyXl <= bXl) maxAffordablePl = pl;
+        else break;
+      }
+      state._budgetMaxPl = maxAffordablePl;
+      const bCp = calculateCP(base.atk, base.def, base.sta, state.ivAtk, state.ivDef, state.ivSta, maxAffordablePl);
+      $('budgetResultText').textContent = `到達可能: PL ${maxAffordablePl.toFixed(1)} (CP ${bCp.toLocaleString()})`;
+
+      const shortDust = Math.max(0, cost.stardust - bDust);
+      const shortCandy = Math.max(0, cost.candy - bCandy);
+      const shortXl = Math.max(0, cost.candyXl - bXl);
+      if (targetPl <= startPl) {
+        $('budgetShortageText').textContent = '目標PLまでの追加リソースは不要です';
+      } else if (shortDust === 0 && shortCandy === 0 && shortXl === 0) {
+        $('budgetShortageText').textContent = `現在の目標（PL ${targetPl.toFixed(1)}）まで手持ちのみで強化可能です`;
+      } else {
+        const parts = [];
+        if (shortDust > 0) parts.push(`すな ${shortDust.toLocaleString()}`);
+        if (shortCandy > 0) parts.push(`アメ ${shortCandy.toLocaleString()}個`);
+        if (shortXl > 0) parts.push(`アメXL ${shortXl.toLocaleString()}個`);
+        $('budgetShortageText').textContent = `PL ${targetPl.toFixed(1)} まで不足: ${parts.join(' / ')}`;
+      }
+
+      // 全CP推移早見表
+      $('cpProgressionTbody').innerHTML = allTable.map(row => {
+        const st = calculateRealStats(base.atk, base.def, base.sta, state.ivAtk, state.ivDef, state.ivSta, row.pl);
+        const cum = calculateCumulativeCost(startPl, row.pl, base.isEternatus, state.costType);
+        const isS = row.pl === startPl, isT = row.pl === targetPl;
+        const bg = isT ? 'bg-sky-100/80 font-extrabold' : isS ? 'bg-amber-50/90 font-bold' : 'hover:bg-slate-50';
+        return `<tr data-table-pl="${row.pl}" class="progression-row cursor-pointer ${bg}">
+          <td class="py-1.5 px-2.5 font-mono">PL ${row.pl.toFixed(1)}${isS ? '<span class="ml-1 text-[10px] px-1 rounded bg-amber-200 text-amber-900">現在</span>' : ''}${isT ? '<span class="ml-1 text-[10px] px-1 rounded bg-slate-900 text-white">目標</span>' : ''}</td>
+          <td class="py-1.5 px-2.5 font-extrabold text-slate-900">CP ${row.cp.toLocaleString()}</td>
+          <td class="py-1.5 px-2 text-slate-600">${st.hp}</td>
+          <td class="py-1.5 px-2.5 text-right font-mono text-amber-800">${row.pl >= startPl ? cum.stardust.toLocaleString() : '-'}</td>
+          <td class="py-1.5 px-2.5 text-right font-mono text-teal-800">${row.pl >= startPl ? cum.candy.toLocaleString() : '-'}</td>
+          <td class="py-1.5 px-2.5 text-right font-mono text-indigo-800">${row.pl >= startPl ? cum.candyXl.toLocaleString() : '-'}</td>
+        </tr>`;
+      }).join('');
+    }
+
+    function updatePvpRanks(base) {
+      const leagues = [
+        ['little', 'リトルカップ (CP500)', 500, 'emerald'],
+        ['great', 'スーパーリーグ (CP1500)', 1500, 'blue'],
+        ['ultra', 'ハイパーリーグ (CP2500)', 2500, 'amber'],
+        ['master', 'マスターリーグ (CP無制限)', Infinity, 'purple']
+      ];
+      state._leaguePls = {};
+      $('pvpLeaguesGrid').innerHTML = leagues.map(([key, title, cap, col]) => {
+        const r = calculatePvpRank(base.atk, base.def, base.sta, state.ivAtk, state.ivDef, state.ivSta, cap, state.pvpMaxPl);
+        state._leaguePls[key] = r.bestPl;
+        return `<div class="p-3 rounded-xl bg-${col}-50/70 border border-${col}-200 flex items-center justify-between gap-2">
+          <div>
+            <span class="text-[10px] font-bold text-${col}-800 block">${title}</span>
+            <span class="text-xs sm:text-sm font-extrabold text-slate-900">CP ${r.bestCp.toLocaleString()} <span class="text-[11px] font-semibold text-slate-500">(PL${r.bestPl.toFixed(1)})</span></span>
+          </div>
+          <div class="text-right shrink-0">
+            <span class="inline-block text-xs font-black px-2 py-0.5 rounded-lg bg-${col}-600 text-white">${r.rank}位 <span class="text-[9px] font-normal opacity-90">/ 4096</span></span>
+            <span class="block text-[10px] font-bold text-${col}-800 mt-0.5">SCP ${r.pct}%</span>
+          </div>
+        </div>`;
+      }).join('');
+    }
+
+    // CPからIV逆引きモーダル描画
+    function renderReverseIvList() {
+      const base = getActiveBaseStats();
+      const targetCp = state.cp;
+      const raidOnly = $('revRaidOnlyCheck').checked;
+      const intPlOnly = $('revIntPlCheck').checked;
+      const minIv = raidOnly ? 10 : 0;
+      const found = [];
+
+      for (const pl of ALL_LEVELS) {
+        if (intPlOnly && !Number.isInteger(pl)) continue;
+        for (let a = minIv; a <= 15; a++) {
+          for (let d = minIv; d <= 15; d++) {
+            for (let s = minIv; s <= 15; s++) {
+              if (calculateCP(base.atk, base.def, base.sta, a, d, s, pl) === targetCp) {
+                found.push({ pl, a, d, s, pct: (((a + d + s) / 45) * 100).toFixed(1) });
+              }
+            }
+          }
+        }
+      }
+      found.sort((x, y) => (y.a + y.d + y.s) - (x.a + x.d + x.s) || x.pl - y.pl);
+      $('reverseIvSummary').textContent = `${base.name} / CP ${targetCp.toLocaleString()} の一致: ${found.length}件`;
+      $('reverseIvList').innerHTML = found.length === 0
+        ? `<div class="p-4 text-xs text-slate-500 text-center">条件に一致する個体値が見つかりません。チェックを外して再検索してください。</div>`
+        : found.slice(0, 150).map(it => `<button type="button" data-rev="${it.a},${it.d},${it.s},${it.pl}" class="rev-item-btn w-full px-3 py-2 text-left text-xs flex items-center justify-between hover:bg-sky-50">
+            <span class="font-extrabold text-slate-800">IV ${it.a}-${it.d}-${it.s} <span class="text-amber-700 ml-1">(${it.pct}%)</span></span>
+            <span class="font-mono font-bold text-sky-700">PL ${it.pl.toFixed(1)} (${getLevelOriginHint(it.pl, base.isEternatus).slice(0, 8)}) →</span>
+          </button>`).join('');
+    }
+
+    function selectPokemon(poke, setDefaultCp = false) {
+      state.selectedPokemon = poke;
+      $('pokemonSearch').value = poke.name;
+      $('clearSearchBtn').classList.remove('hidden');
+      $('pokemonDropdown').classList.add('hidden');
+      if (setDefaultCp) {
+        const defPl = poke.isEternatus ? 15.0 : 20.0;
+        state.cp = calculateCP(poke.atk, poke.def, poke.sta, state.ivAtk, state.ivDef, state.ivSta, defPl);
+        $('cpInput').value = state.cp;
+        state.activeStartPl = defPl;
+        state.targetMeasurePl = 40.0;
+      }
+      updateAll();
+    }
+
+    // =========================================================================
+    // 7. イベント登録
+    // =========================================================================
+    function bindEvents() {
+      $('tabListMode').addEventListener('click', () => {
+        state.mode = 'list';
+        $('tabListMode').className = 'px-2.5 py-1 rounded-lg bg-white text-slate-900 shadow-sm';
+        $('tabCustomMode').className = 'px-2.5 py-1 rounded-lg text-slate-600';
+        $('listModeContainer').classList.remove('hidden');
+        $('customModeContainer').classList.add('hidden');
+        updateAll();
+      });
+      $('tabCustomMode').addEventListener('click', () => {
+        state.mode = 'custom';
+        $('tabCustomMode').className = 'px-2.5 py-1 rounded-lg bg-white text-slate-900 shadow-sm';
+        $('tabListMode').className = 'px-2.5 py-1 rounded-lg text-slate-600';
+        $('customModeContainer').classList.remove('hidden');
+        $('listModeContainer').classList.add('hidden');
+        updateAll();
+      });
+
+      $('pokemonSearch').addEventListener('focus', () => renderDropdown($('pokemonSearch').value));
+      $('pokemonSearch').addEventListener('input', e => {
+        $('clearSearchBtn').classList.toggle('hidden', !e.target.value);
+        renderDropdown(e.target.value);
+      });
+      $('clearSearchBtn').addEventListener('click', () => {
+        $('pokemonSearch').value = '';
+        $('clearSearchBtn').classList.add('hidden');
+        renderDropdown('');
+        $('pokemonSearch').focus();
+      });
+      $('pokemonDropdown').addEventListener('click', e => {
+        const btn = e.target.closest('.dropdown-item');
+        if (btn) selectPokemon(POKEMON_DATA.find(p => p.name === btn.dataset.pokemonName));
+      });
+      $('quickChipContainer').addEventListener('click', e => {
+        const btn = e.target.closest('.quick-poke-btn');
+        if (!btn) return;
+        const found = POKEMON_DATA.find(p => p.name === btn.dataset.quickName);
+        if (found) { $('tabListMode').click(); selectPokemon(found, true); }
+      });
+      $('toggleFavBtn').addEventListener('click', () => {
+        const n = state.selectedPokemon.name;
+        state.favorites = state.favorites.includes(n) ? state.favorites.filter(x => x !== n) : [n, ...state.favorites].slice(0, 10);
+        saveFavs();
+        updateAll();
+      });
+      document.addEventListener('click', e => { if (!$('listModeContainer').contains(e.target)) $('pokemonDropdown').classList.add('hidden'); });
+
+      ['customAtk', 'customDef', 'customSta'].forEach(id => $(id).addEventListener('input', () => {
+        state.customStats = { atk: $('customAtk').value, def: $('customDef').value, sta: $('customSta').value };
+        updateAll();
+      }));
+
+      $('ivGaugeContainer').addEventListener('click', e => {
+        const segBtn = e.target.closest('.iv-seg-btn');
+        if (segBtn) { state[segBtn.dataset.ivKey] = +segBtn.dataset.ivVal; updateAll(); return; }
+        const deltaBtn = e.target.closest('.iv-delta-btn');
+        if (deltaBtn) {
+          const k = deltaBtn.dataset.ivDeltaKey;
+          state[k] = Math.min(15, Math.max(0, state[k] + +deltaBtn.dataset.ivDelta));
+          updateAll();
+        }
+      });
+
+      document.querySelectorAll('.iv-preset-btn').forEach(btn => btn.addEventListener('click', () => {
+        [state.ivAtk, state.ivDef, state.ivSta] = btn.dataset.iv.split(',').map(Number);
+        updateAll();
+      }));
+
+      $('cpInput').addEventListener('input', e => { state.cp = parseInt(e.target.value, 10) || 0; updateAll(); });
+      document.querySelectorAll('.cp-step-btn').forEach(btn => btn.addEventListener('click', () => {
+        state.cp = Math.min(9999, Math.max(10, (state.cp || 10) + +btn.dataset.cpDelta));
+        $('cpInput').value = state.cp;
+        updateAll();
+      }));
+      $('integerOnlyCheck').addEventListener('change', e => { state.integerOnly = e.target.checked; updateAll(); });
+      $('stardustFilter').addEventListener('change', e => { state.stardustFilter = e.target.value; updateAll(); });
+
+      $('resultContainer').addEventListener('click', e => {
+        const btn = e.target.closest('.select-start-pl-btn');
+        if (btn) { state.activeStartPl = +btn.dataset.selectStartPl; updateAll(); }
+      });
+
+      $('measureSlider').addEventListener('input', e => { state.targetMeasurePl = +e.target.value; updateAll(); });
+      $('measureMinusBtn').addEventListener('click', () => { state.targetMeasurePl = Math.max(1.0, Number((state.targetMeasurePl - 0.5).toFixed(1))); updateAll(); });
+      $('measurePlusBtn').addEventListener('click', () => { state.targetMeasurePl = Math.min(51.0, Number((state.targetMeasurePl + 0.5).toFixed(1))); updateAll(); });
+
+      $('applyTargetCpBtn').addEventListener('click', () => {
+        if (state._lastTargetCp) {
+          state.cp = state._lastTargetCp;
+          $('cpInput').value = state.cp;
+          state.activeStartPl = state.targetMeasurePl;
+          updateAll();
+          showToast(`強化後CP ${state.cp}（PL ${state.activeStartPl.toFixed(1)}）を現在値に反映しました`);
+        }
+      });
+
+      document.querySelectorAll('.preset-pl-btn').forEach(btn => btn.addEventListener('click', () => {
+        const k = btn.dataset.preset;
+        state.targetMeasurePl = state._leaguePls?.[k] || +k;
+        updateAll();
+      }));
+
+      document.querySelectorAll('.cost-type-btn').forEach(btn => btn.addEventListener('click', () => {
+        if (!btn.disabled) { state.costType = btn.dataset.costType; updateAll(); }
+      }));
+
+      $('toggleBudgetBtn').addEventListener('click', () => {
+        state.budgetOpen = !state.budgetOpen;
+        $('budgetPanel').classList.toggle('hidden', !state.budgetOpen);
+        $('budgetToggleIcon').textContent = state.budgetOpen ? '▲' : '▼';
+      });
+      ['ownedDust', 'ownedCandy', 'ownedXl'].forEach(id => $(id).addEventListener('input', updateAll));
+      $('applyBudgetPlBtn').addEventListener('click', () => {
+        state.targetMeasurePl = state._budgetMaxPl || state.activeStartPl;
+        updateAll();
+        showToast(`到達可能上限 PL ${state.targetMeasurePl.toFixed(1)} を目標に設定しました`);
+      });
+
+      $('toggleTableBtn').addEventListener('click', () => {
+        state.tableOpen = !state.tableOpen;
+        $('cpProgressionTableWrap').classList.toggle('hidden', !state.tableOpen);
+        $('toggleTableIcon').textContent = state.tableOpen ? '▲' : '▼';
+        if (state.tableOpen) {
+          const idx = Math.round((state.activeStartPl - 1) * 2);
+          $('cpProgressionScrollBox').scrollTop = Math.max(0, idx * 28 - 60);
+        }
+      });
+      $('cpProgressionTbody').addEventListener('click', e => {
+        const tr = e.target.closest('.progression-row');
+        if (tr) { state.targetMeasurePl = +tr.dataset.tablePl; updateAll(); }
+      });
+
+      document.querySelectorAll('.pvp-cap-btn').forEach(btn => btn.addEventListener('click', () => {
+        state.pvpMaxPl = +btn.dataset.pvpCap;
+        document.querySelectorAll('.pvp-cap-btn').forEach(b => b.className = `pvp-cap-btn px-2.5 py-1 rounded-md ${b === btn ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'}`);
+        updateAll();
+      }));
+
+      $('openReverseIvBtn').addEventListener('click', () => { $('reverseIvModal').classList.remove('hidden'); renderReverseIvList(); });
+      $('closeReverseIvBtn').addEventListener('click', () => $('reverseIvModal').classList.add('hidden'));
+      ['revRaidOnlyCheck', 'revIntPlCheck'].forEach(id => $(id).addEventListener('change', renderReverseIvList));
+      $('reverseIvList').addEventListener('click', e => {
+        const btn = e.target.closest('.rev-item-btn');
+        if (!btn) return;
+        const [a, d, s, pl] = btn.dataset.rev.split(',').map(Number);
+        state.ivAtk = a; state.ivDef = d; state.ivSta = s; state.activeStartPl = pl;
+        $('reverseIvModal').classList.add('hidden');
+        updateAll();
+        showToast(`個体値 ${a}-${d}-${s}（PL ${pl.toFixed(1)}）を適用しました`);
+      });
+
+      $('copyShareUrlBtn').addEventListener('click', () => {
+        const inp = document.createElement('input');
+        inp.value = window.location.href;
+        document.body.appendChild(inp); inp.select();
+        try { document.execCommand('copy'); showToast('共有URLをコピーしました'); } catch {}
+        document.body.removeChild(inp);
+      });
+
+      $('resetSampleBtn').addEventListener('click', () => {
+        $('tabListMode').click();
+        state.ivAtk = state.ivDef = state.ivSta = 15;
+        state.integerOnly = false; $('integerOnlyCheck').checked = false;
+        state.stardustFilter = 'all'; $('stardustFilter').value = 'all';
+        state.costType = 'normal';
+        selectPokemon(defaultMewtwo, true);
+        showToast('初期サンプル（ミュウツー）に戻しました');
+      });
+    }
+
+    // 初期化
+    window.addEventListener('DOMContentLoaded', () => {
+      try {
+        const q = new URLSearchParams(window.location.search);
+        const f = q.get('p') && POKEMON_DATA.find(p => p.name === q.get('p'));
+        if (f) state.selectedPokemon = f;
+        if (/^\d+-\d+-\d+$/.test(q.get('iv') || '')) {
+          [state.ivAtk, state.ivDef, state.ivSta] = q.get('iv').split('-').map(n => Math.min(15, Math.max(0, +n)));
+        }
+        if (+q.get('cp') >= 10) state.cp = +q.get('cp');
+      } catch {}
+      $('pokemonSearch').value = state.selectedPokemon.name;
+      $('cpInput').value = state.cp;
+      $('clearSearchBtn').classList.remove('hidden');
+      bindEvents();
+      updateAll();
+    });
+  </script>
+</body>
+</html>
